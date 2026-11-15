@@ -1,38 +1,37 @@
-# Neo Events Frontend
+# NeoEvents Frontend
 
-This is the React frontend for the Neo Events platform.
+This is the React 18 + Vite 5 single-page application for the **NeoEvents** platform.
 
 ## Engineer Setup Guide
 
-Welcome to the team! Follow these instructions to get the frontend running locally on your machine.
-
 ### Prerequisites
-- [Node.js](https://nodejs.org/) (v16 or higher recommended)
-- `npm` or `yarn` (npm is used by default)
+- [Node.js](https://nodejs.org/) (v18+ recommended)
+- `npm`
 
 ### 1. Install Dependencies
-Navigate to the frontend directory (`neoEventUsers`) and install the required packages:
+Navigate to the `frontend/` directory and install packages:
 
 ```bash
-cd neoEventUsers
+cd frontend
 npm install
 ```
 
 ### 2. Environment Variables
-Create a `.env` file in the root of the `neoEventUsers` directory. You can copy the variables from a provided `.env.example` if it exists, or set the backend URL:
+Ensure a `.env` file exists in the root of `frontend/`:
 
 ```env
-VITE_API_BASE_URL=http://localhost:8000/api
+VITE_API_URL=http://localhost:8000/api/
+VITE_API_BASE_URL=http://localhost:8000/api/
 ```
 
 ### 3. Run the Development Server
-Start the Vite development server:
+Start the Vite development server (or run `./start_dev.sh`):
 
 ```bash
 npm run dev
 ```
 
-The application should now be accessible at `http://localhost:5173` (or the port specified in your terminal).
+The application is served at `http://localhost:5173`.
 
 ---
 
@@ -41,20 +40,30 @@ The application should now be accessible at `http://localhost:5173` (or the port
 ```text
 src/
 ├── api/
-│   ├── axios.js           # The "Engine": Interceptors for tokens & 401s
-│   ├── auth.js            # The "Service": Specific API calls (login, register)
+│   ├── axios.js           # Axios instance with Bearer token injection & 401 silent refresh interceptor
+│   ├── index.js           # Re-exports default Axios instance
+│   ├── auth.js            # Auth & role registration service calls
+│   ├── event.js           # Organizer event CRUD & vendor invitation service calls
+│   ├── ticket.js          # Ticket types, attendee registrations, check-in, and history calls
+│   ├── vendor.js          # Vendor categories, portfolio gallery, assignments, and business profile calls
+│   └── payment.js         # Paystack payment initialization and verification calls
 ├── context/
-│   ├── AuthContext.jsx    # The "State": Global user & loading status
+│   ├── AuthContext.jsx    # Global authentication state, login/logout, and role switching
+│   └── ThemeContext.jsx   # Light/dark theme state management
 ├── hooks/
-│   ├── useAuth.js         # The "Hook": Easy access to context
-├── components/            
-│   ├── ProtectedRoute.jsx # Wrapper for private pages
-├── pages/                 # React components mapped to routes
-├── utils/                 
-│   ├── tokenManager.js    # Helper to store/get Access Token in memory
+│   └── useAuth.js         # Convenience hook for AuthContext
+├── components/
+│   ├── Navbar.jsx         # Role-aware navigation bar with profile switcher
+│   └── ProtectedRoute.jsx # Role-based route guard (OWNER, VENDOR, ATTENDEE, ADMIN)
+├── pages/                 # Route views (Home, SignUp, Login, OwnerDashboard, OrganizerEventDetails,
+│                          # VendorDashboard, EventConsole, MyTickets, NeoAdminDashboard, etc.)
+└── utils/
+    ├── dateUtils.js       # Date range formatting helpers
+    └── eventAssetUpload.js# Presigned S3 / Cloudinary upload helper
 ```
 
 ## Available Scripts
-- `npm run dev`: Runs the app in development mode.
-- `npm run build`: Builds the app for production to the `dist` folder.
-- `npm run preview`: Locally preview the production build.
+- `npm run dev`: Starts the Vite dev server on `http://localhost:5173`.
+- `npm run build`: Builds the production bundle into `dist/`.
+- `npm run preview`: Locally previews the production build.
+- `npm test`: Runs component unit tests via Vitest & React Testing Library.
