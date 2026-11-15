@@ -13,11 +13,21 @@ export const authService = {
   // Token & Session
   refresh: () => API.post('account/refresh/'),
   logout: () => API.post('account/logout/'),
+  switchProfile: (data) => API.post('account/switch-profile/', data),
+
+  // Verification & Password management
+  verifyEmail: (data) => API.post('auth/verify-email/', data),
+  resendOtp: (data) => API.post('auth/resend-otp/', data),
+  requestPasswordReset: (data) => API.post('auth/password-reset/', data),
+  confirmPasswordReset: (data) => API.post('auth/password-reset/confirm/', data),
+  changePassword: (data) => API.post('auth/password/change/', data),
 
   // Profile management (Me-style endpoints)
-  getOwnerProfile: () => API.get('owner/profile/'),
+  getAttendeeProfile: () => API.get('profile/'),
+  updateAttendeeProfile: (data) => API.patch('profile/', data),
+  getOwnerProfile: () => API.get('me/'),
   getVendorProfile: () => API.get('vendor/profile/'),
-  updateOwnerProfile: (data) => API.patch('owner/profile/', data),
+  updateOwnerProfile: (data) => API.patch('me/', data),
   updateVendorProfile: (data) => API.patch('vendor/profile/', data),
 };
 

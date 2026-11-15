@@ -8,7 +8,9 @@ export const eventService = {
   generatePresignedUrl: (data) => API.post('events/generate-presigned-url/', data),
   getEventDetail: (slug) => API.get(`events/${slug}/`),
   updateEvent: (id, data) => API.put(`events/${id}/update/`, data),
+  patchEvent: (id, data) => API.patch(`events/${id}/update/`, data),
   deleteEvent: (id) => API.delete(`events/${id}/delete/`),
+  duplicateEvent: (id) => API.post(`events/${id}/duplicate/`),
 
   // Vendor Management on Event
   getEventVendors: (eventId) => API.get(`events/${eventId}/vendors/`),
