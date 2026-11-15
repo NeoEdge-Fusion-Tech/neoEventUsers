@@ -378,6 +378,7 @@ const ProfileSettings = () => {
                 setUpdating(true);
                 try {
                   await api.post('auth/password/change/', {
+                    current_password: oldPassword,
                     old_password: oldPassword,
                     new_password: newPassword,
                     new_password_confirm: newPasswordConfirm

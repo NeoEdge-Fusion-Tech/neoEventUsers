@@ -12,12 +12,13 @@ const PhotographerProfile = () => {
   useEffect(() => {
     const fetchProfileData = async () => {
       try {
-        const userRes = await api.get(`/accounts/photographer/${username}/`);
+        const userRes = await api.get(`/vendors/profile/${username}/`);
         setProfile(userRes.data);
         
         // Fetch public photos taken by this photographer
         const photoRes = await api.get(`/photos/photographer-photos/?photographer_username=${username}&is_public=true`);
-        setPhotos(photoRes.data);
+        const photoList = photoRes.data?.results || (Array.isArray(photoRes.data) ? photoRes.data : []);
+        setPhotos(photoList);
       } catch (err) {
         console.error('Failed to fetch photographer profile', err);
       } finally {
@@ -44,15 +45,15 @@ const PhotographerProfile = () => {
           <aside>
             <div className="glass" style={{ padding: '3rem', borderRadius: '40px', textAlign: 'center', border: '1px solid var(--glass-border)', boxShadow: 'var(--shadow-kinetic)' }}>
               <div style={{ width: '180px', height: '180px', borderRadius: '50px', margin: '0 auto 2.5rem', border: '6px solid var(--primary)', padding: '6px', overflow: 'hidden' }}>
-                 <img src={profile.profile_image || '/user-placeholder.jpg'} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '42px' }} />
+                 <img src={profile.profile_image || profile.vendor_details?.profile_image || '/user-placeholder.jpg'} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '42px' }} />
               </div>
-              <h1 style={{ fontSize: '2.4rem', fontWeight: 900, marginBottom: '0.8rem', letterSpacing: '-1px' }}>{profile.username}</h1>
+              <h1 style={{ fontSize: '2.4rem', fontWeight: 900, marginBottom: '0.8rem', letterSpacing: '-1px' }}>{profile.username || profile.business_name}</h1>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', color: 'var(--primary)', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '2px', fontSize: '0.75rem', marginBottom: '2rem' }}>
                 <Camera size={14} /> Official Vendor
               </div>
               
               <p style={{ color: 'var(--on-surface-variant)', lineHeight: '1.8', fontSize: '1.05rem', marginBottom: '3rem' }}>
-                {profile.bio || "No professional bio provided yet. Just capturing pure masterpieces."}
+                {profile.bio || profile.vendor_details?.bio || "No professional bio provided yet. Just capturing pure masterpieces."}
               </p>
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: '1.2rem' }}>
@@ -96,7 +97,7 @@ const PhotographerProfile = () => {
               <div style={{ columns: '3 300px', gap: '1.5rem', paddingBottom: '6rem' }}>
                 {photos.map(photo => (
                   <div key={photo.id} className="glass" style={{ marginBottom: '1.5rem', breakInside: 'avoid', borderRadius: '24px', overflow: 'hidden', cursor: 'zoom-in' }}>
-                    <img src={photo.image} alt="" style={{ width: '100%', display: 'block' }} />
+                    <img src={photo.media_file_url || photo.media_file || photo.thumbnail_url || photo.image} alt="" style={{ width: '100%', display: 'block' }} />
                   </div>
                 ))}
               </div>

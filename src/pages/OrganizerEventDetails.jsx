@@ -164,7 +164,12 @@ const OrganizerEventDetails = () => {
     try {
       const params = photographerId ? `?photographer=${photographerId}` : '';
       const res = await api.get(`/photos/events/${eventId}/owner-gallery/${params}`);
-      setGalleryData(res.data);
+      const data = res.data || {};
+      setGalleryData({
+        photos: Array.isArray(data.photos) ? data.photos : (Array.isArray(data.results) ? data.results : []),
+        photographers: Array.isArray(data.photographers) ? data.photographers : [],
+        total: data.total ?? (Array.isArray(data.photos) ? data.photos.length : 0),
+      });
     } catch (err) {
       console.error('Failed to load gallery', err);
     } finally {

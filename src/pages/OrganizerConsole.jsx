@@ -12,7 +12,7 @@ const OrganizerConsole = () => {
   useEffect(() => {
     const fetchOwnedEvents = async () => {
       try {
-        const response = await api.get('/events/owned/');
+        const response = await api.get('/events/mine/');
         setEvents(response.data.results || response.data || []);
       } catch (err) {
         console.error('Failed to fetch owned events', err);

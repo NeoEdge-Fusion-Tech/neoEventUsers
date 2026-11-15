@@ -106,7 +106,7 @@ const OwnerDashboard = () => {
   const handleDuplicateEvent = async (eventId) => {
     setDuplicating(true);
     try {
-      await api.post(`/events/${eventId}/duplicate/`);
+      await eventService.duplicateEvent(eventId);
       fetchEvents();
     } catch (err) {
       console.error(err);

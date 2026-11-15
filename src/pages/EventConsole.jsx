@@ -35,7 +35,8 @@ const EventConsole = () => {
         
         // Fetch photos for this event
         const photoRes = await api.get(`/photos/gallery/?event_id=${regRes.data.event_id}&category=${galleryCategory}`);
-        setPhotos(photoRes.data.results || photoRes.data);
+        const photoList = photoRes.data?.results || photoRes.data;
+        setPhotos(Array.isArray(photoList) ? photoList : []);
         setSelectedPhotos(new Set()); // Clear selection when category changes
       } catch (err) {
         console.error('Failed to fetch console data', err);
@@ -123,7 +124,8 @@ const EventConsole = () => {
     if (!selectedVendor) return;
     setSubmittingRating(true);
     try {
-      await api.post(`/events/${registration.event_id}/vendors/${selectedVendor.vendor}/rate/`, {
+      const targetVendorId = selectedVendor.vendor || selectedVendor.vendor_id;
+      await api.post(`/events/${registration.event_id}/vendors/${targetVendorId}/rate/`, {
         rating: vendorRating,
         review: vendorReview
       });
@@ -437,9 +439,9 @@ const EventConsole = () => {
                           <p style={{ color: 'var(--on-surface-variant)', fontSize: '0.85rem' }}>{v.vendor_email}</p>
                         </div>
                         <div style={{ display: 'flex', gap: '0.8rem', flexWrap: 'wrap' }}>
-                          {v.vendor && (
+                          {(v.vendor_id || v.vendor) && (
                             <button 
-                              onClick={() => navigate(`/vendor/profile/${v.vendor}`)}
+                              onClick={() => navigate(`/vendor/profile/${v.vendor_id || v.vendor}`)}
                               style={{ background: 'transparent', border: '1px solid var(--glass-border)', color: 'var(--on-surface)', padding: '0.6rem 1rem', borderRadius: '8px', cursor: 'pointer', fontWeight: 'bold', fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}
                             >
                               <ExternalLink size={14} /> Profile

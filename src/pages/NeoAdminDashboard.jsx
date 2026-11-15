@@ -108,7 +108,7 @@ const NeoAdminDashboard = () => {
       if (search) qs.set('search', search);
       if (groupBy) qs.set('sort_by', 'owner');
       const r = await api.get(`/neo-admin/events/?${qs.toString()}`);
-      setEvents(r.data.results || []);
+      setEvents(r.data?.results || (Array.isArray(r.data) ? r.data : []));
     } catch (e) {
       console.error(e);
     } finally {
@@ -176,7 +176,7 @@ const NeoAdminDashboard = () => {
       if (search) params.set('search', search);
       if (role) params.set('role', role);
       const r = await api.get(`/neo-admin/users/?${params.toString()}`);
-      setUsers(r.data.results || []);
+      setUsers(r.data?.results || (Array.isArray(r.data) ? r.data : []));
     } catch (e) {
       console.error(e);
     } finally {
@@ -611,7 +611,7 @@ const NeoAdminDashboard = () => {
                 <>
                   {/* AI Stats */}
                   <div className="responsive-4col" style={{ gap: '1.5rem', marginBottom: '1.5rem' }}>
-                    {Object.entries(eventDetail.ai_stats).map(([status, count]) => {
+                    {Object.entries(eventDetail.ai_stats || {}).map(([status, count]) => {
                       const c = aiColors[status] || { color: '#94a3b8', bg: 'rgba(148,163,184,0.1)' };
                       return (
                         <div key={status} className="glass" style={{ padding: '1.5rem', borderRadius: '16px', borderLeft: `4px solid ${c.color}` }}>
@@ -696,14 +696,14 @@ const NeoAdminDashboard = () => {
                       style={{ padding: '0.6rem 1rem', borderRadius: '10px', background: 'var(--surface-highest)', border: '1px solid var(--glass-border)', color: 'var(--on-surface)', fontWeight: 600, outline: 'none' }}
                     >
                       <option value="">All Photographers</option>
-                      {eventDetail.photographers.map(p => (<option key={p.id} value={p.id}>{p.full_name} ({p.photo_count})</option>))}
+                      {(eventDetail.photographers || []).map(p => (<option key={p.id} value={p.id}>{p.full_name} ({p.photo_count})</option>))}
                     </select>
                   </div>
 
                   {/* Photographer pills */}
-                  {eventDetail.photographers.length > 0 && (
+                  {(eventDetail.photographers || []).length > 0 && (
                     <div style={{ display: 'flex', gap: '0.8rem', flexWrap: 'wrap', marginBottom: '2rem' }}>
-                      {eventDetail.photographers.map(p => (
+                      {(eventDetail.photographers || []).map(p => (
                         <button key={p.id} onClick={() => { setGalleryPhotographer(p.id); openEventDetail(selectedEvent, p.id); }}
                           style={{ padding: '0.4rem 1rem', borderRadius: '50px', fontSize: '0.8rem', fontWeight: 700, background: galleryPhotographer === p.id ? 'var(--primary)' : 'rgba(255,177,115,0.08)', color: galleryPhotographer === p.id ? '#080C14' : 'var(--primary)', border: '1px solid var(--primary)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
                           <Camera size={12} />{p.full_name} · {p.photo_count}
@@ -713,14 +713,14 @@ const NeoAdminDashboard = () => {
                   )}
 
                   {/* Photo grid */}
-                  {eventDetail.photos.length === 0 ? (
+                  {(eventDetail.photos || []).length === 0 ? (
                     <div className="glass" style={{ padding: '4rem', borderRadius: '20px', textAlign: 'center', color: 'var(--on-surface-variant)' }}>
                       <Camera size={48} style={{ opacity: 0.3, marginBottom: '1rem' }} />
                       <p style={{ fontWeight: 600 }}>No photos found for this filter.</p>
                     </div>
                   ) : (
                     <div style={{ columns: '4 220px', columnGap: '1rem' }}>
-                      {eventDetail.photos.map(photo => {
+                      {(eventDetail.photos || []).map(photo => {
                         const imgSrc = photo.media_file_url || photo.thumbnail_url || photo.media_file;
                         const c = aiColors[photo.ai_status] || { color: '#94a3b8', bg: '' };
                         return (

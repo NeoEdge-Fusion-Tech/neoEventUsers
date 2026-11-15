@@ -21,9 +21,11 @@ const Home = () => {
     const fetchEvents = async () => {
       try {
         const response = await api.get('/events/');
-        setEvents(response.data.results || response.data || []);
+        const data = response.data?.results || response.data;
+        setEvents(Array.isArray(data) ? data : []);
       } catch (err) {
         console.error('Failed to fetch events', err);
+        setEvents([]);
       } finally {
         setLoading(false);
       }
@@ -107,7 +109,7 @@ const Home = () => {
             </div>
             
             <div className="responsive-event-grid">
-              {events
+              {(Array.isArray(events) ? events : [])
                 .filter(e => statusFilter === 'ALL' || getRegistrationStatus(e).toUpperCase().replace(/ /g, '_') === statusFilter)
                 .map(event => {
                   const regStatus = getRegistrationStatus(event);

@@ -14,14 +14,16 @@ const PhotographerDashboard = () => {
       try {
         // Fetch all assigned events
         const response = await api.get('/events/assigned/');
+        const assignedEvents = response.data?.results || (Array.isArray(response.data) ? response.data : []);
         
         // For each event, we check if the user has uploaded any photos
         // In a real app, this pending status should ideally come from the backend serializer
-        const sessionsWithStatus = await Promise.all(response.data.map(async (event) => {
+        const sessionsWithStatus = await Promise.all(assignedEvents.map(async (event) => {
           const photoRes = await api.get(`/photos/photographer-photos/?event_id=${event.id}`);
+          const photos = photoRes.data?.results || (Array.isArray(photoRes.data) ? photoRes.data : []);
           return {
             ...event,
-            is_pending: photoRes.data.length === 0
+            is_pending: photos.length === 0
           };
         }));
         
