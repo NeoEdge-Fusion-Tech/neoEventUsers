@@ -3,7 +3,7 @@ import axios from 'axios';
 
 const API = axios.create({
   baseURL: import.meta.env.VITE_API_URL || import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api/',
-  withCredentials: true,                   // CRITICAL for cookies (refresh token)
+  withCredentials: true, // CRITICAL for cookies (refresh token)
   timeout: 15000,
 });
 
@@ -16,6 +16,9 @@ API.interceptors.request.use((config) => {
   return config;
 });
 
+// Single-flight refresh promise so parallel 401s don't race against rotating refresh tokens
+let refreshPromise = null;
+
 // Response Interceptor - Handle Token Expiration
 API.interceptors.response.use(
   (response) => response,
@@ -25,7 +28,7 @@ API.interceptors.response.use(
     // Prevent infinite loop if refresh token request itself fails with 401
     // or if the user is explicitly trying to log in.
     if (
-      originalRequest.url &&
+      originalRequest?.url &&
       (originalRequest.url.includes('account/refresh/') ||
         originalRequest.url.includes('account/login/'))
     ) {
@@ -37,21 +40,30 @@ API.interceptors.response.use(
       originalRequest._retry = true;
 
       try {
-        // Use the same API instance for refresh (consistent headers + cookies)
-        const { data } = await API.post('account/refresh/');
+        if (!refreshPromise) {
+          refreshPromise = API.post('account/refresh/')
+            .then(({ data }) => {
+              if (data?.access) {
+                sessionStorage.setItem('access_token', data.access);
+              }
+              return data.access;
+            })
+            .finally(() => {
+              refreshPromise = null;
+            });
+        }
 
-        // Save new access token
-        sessionStorage.setItem('access_token', data.access);
+        const newAccessToken = await refreshPromise;
+        if (newAccessToken) {
+          originalRequest.headers = originalRequest.headers || {};
+          originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
+        }
 
-        // Retry original request
         return API(originalRequest);
       } catch (refreshError) {
-        console.error("Refresh token failed");
+        console.error('Refresh token failed');
         sessionStorage.removeItem('access_token');
-        
-        // Optional: Notify app to logout
         window.dispatchEvent(new Event('forceLogout'));
-        
         return Promise.reject(refreshError);
       }
     }

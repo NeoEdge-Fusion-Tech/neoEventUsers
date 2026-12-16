@@ -40,8 +40,8 @@ describe('Navbar Component', () => {
       </MemoryRouter>
     );
 
-    expect(screen.getByText('LOGIN')).toBeInTheDocument();
-    expect(screen.getByText('JOIN NEO')).toBeInTheDocument();
+    expect(screen.getAllByText('LOGIN').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('JOIN NEO').length).toBeGreaterThan(0);
     expect(screen.queryByText('LOGOUT')).not.toBeInTheDocument();
   });
 
@@ -57,9 +57,9 @@ describe('Navbar Component', () => {
       </MemoryRouter>
     );
 
-    expect(screen.getByText('john_doe')).toBeInTheDocument();
-    expect(screen.getByText('ATTENDEE')).toBeInTheDocument();
-    expect(screen.getByText('Dashboard')).toBeInTheDocument();
+    expect(screen.getAllByText('john_doe').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('ATTENDEE').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Dashboard').length).toBeGreaterThan(0);
     expect(screen.queryByText('LOGIN')).not.toBeInTheDocument();
   });
 
@@ -75,10 +75,10 @@ describe('Navbar Component', () => {
       </MemoryRouter>
     );
 
-    expect(screen.getByText('vendor_shop')).toBeInTheDocument();
-    expect(screen.getByText('VENDOR')).toBeInTheDocument();
-    expect(screen.getByText('Dashboard')).toBeInTheDocument();
-    expect(screen.getByText('Portfolio')).toBeInTheDocument();
+    expect(screen.getAllByText('vendor_shop').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('VENDOR').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Dashboard').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Portfolio').length).toBeGreaterThan(0);
   });
 
   it('renders owner links when user role is OWNER', () => {
@@ -93,9 +93,9 @@ describe('Navbar Component', () => {
       </MemoryRouter>
     );
 
-    expect(screen.getByText('event_owner')).toBeInTheDocument();
-    expect(screen.getByText('OWNER')).toBeInTheDocument();
-    expect(screen.getByText('Events')).toBeInTheDocument();
+    expect(screen.getAllByText('event_owner').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('OWNER').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Events').length).toBeGreaterThan(0);
   });
 
   it('calls toggleTheme when the theme button is clicked', () => {
@@ -110,8 +110,7 @@ describe('Navbar Component', () => {
       </MemoryRouter>
     );
 
-    // The theme button contains a lucide icon
-    const themeBtn = screen.getByRole('button', { name: '' });
+    const themeBtn = screen.getAllByRole('button', { name: /toggle theme/i })[0];
     fireEvent.click(themeBtn);
 
     expect(mockToggleTheme).toHaveBeenCalledTimes(1);
@@ -129,10 +128,7 @@ describe('Navbar Component', () => {
       </MemoryRouter>
     );
 
-    // Select the logout button (which contains LogOut icon)
-    // There are two buttons for authenticated user: theme toggler and logout
-    const buttons = screen.getAllByRole('button');
-    const logoutBtn = buttons[1]; // logout is the second button
+    const logoutBtn = screen.getAllByRole('button', { name: /log out/i })[0];
     fireEvent.click(logoutBtn);
 
     expect(mockLogout).toHaveBeenCalledTimes(1);

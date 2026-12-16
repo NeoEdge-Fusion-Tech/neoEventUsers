@@ -7,15 +7,12 @@ import paymentService from '../api/payment';
 const PaymentVerify = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const [status, setStatus] = useState('verifying'); // 'verifying', 'success', 'failed'
-  const [message, setMessage] = useState('');
-
   const reference = searchParams.get('reference');
+  const [status, setStatus] = useState(reference ? 'verifying' : 'failed'); // 'verifying', 'success', 'failed'
+  const [message, setMessage] = useState(reference ? '' : 'No payment reference found.');
 
   useEffect(() => {
     if (!reference) {
-      setStatus('failed');
-      setMessage('No payment reference found.');
       return;
     }
 

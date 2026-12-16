@@ -9,6 +9,23 @@ import { useTheme } from '../context/ThemeContext';
 import { useAuth } from "../hooks/useAuth"; // Point to the hook file
 import './Navbar.css';
 
+const NavItem = ({ to, label, icon: Icon, currentPath, onSelect }) => {
+  const isActive = currentPath === to;
+  return (
+    <Link
+      to={to}
+      onClick={onSelect}
+      className="navbar-link"
+      style={{
+        color: isActive ? 'var(--primary)' : 'var(--on-surface-variant)',
+        background: isActive ? 'rgba(255, 177, 115, 0.1)' : 'transparent',
+      }}
+    >
+      <Icon size={18} strokeWidth={isActive ? 2.5 : 2} /> {label}
+    </Link>
+  );
+};
+
 const Navbar = () => {
   const { user, logout, switchProfile } = useAuth();
   const location = useLocation();
@@ -17,42 +34,31 @@ const Navbar = () => {
 
   const closeMenu = () => setMenuOpen(false);
 
-  const NavItem = ({ to, label, icon: Icon }) => {
-    const isActive = location.pathname === to;
-    return (
-      <Link
-        to={to}
-        onClick={closeMenu}
-        className="navbar-link"
-        style={{
-          color: isActive ? 'var(--primary)' : 'var(--on-surface-variant)',
-          background: isActive ? 'rgba(255, 177, 115, 0.1)' : 'transparent',
-        }}
-      >
-        <Icon size={18} strokeWidth={isActive ? 2.5 : 2} /> {label}
-      </Link>
-    );
-  };
-
   const navLinks = (
     <>
-      <NavItem to="/" label="Explore" icon={Search} />
+      <NavItem to="/" label="Explore" icon={Search} currentPath={location.pathname} onSelect={closeMenu} />
       {user && user.role === 'ATTENDEE' && (
-        <NavItem to="/tickets" label="Dashboard" icon={Ticket} />
+        <NavItem to="/tickets" label="Dashboard" icon={Ticket} currentPath={location.pathname} onSelect={closeMenu} />
       )}
       {user && user.role === 'VENDOR' && (
         <>
-          <NavItem to="/vendor/dashboard" label="Dashboard" icon={Briefcase} />
-          <NavItem to={user.vendor_business_id ? `/vendor/profile/${user.vendor_business_id}` : "#"} label="Portfolio" icon={ImageIcon} />
+          <NavItem to="/vendor/dashboard" label="Dashboard" icon={Briefcase} currentPath={location.pathname} onSelect={closeMenu} />
+          <NavItem
+            to={user.vendor_business_id ? `/vendor/profile/${user.vendor_business_id}` : '#'}
+            label="Portfolio"
+            icon={ImageIcon}
+            currentPath={location.pathname}
+            onSelect={closeMenu}
+          />
         </>
       )}
       {user && user.role === 'OWNER' && (
-        <NavItem to="/owner/dashboard" label="Events" icon={Calendar} />
+        <NavItem to="/owner/dashboard" label="Events" icon={Calendar} currentPath={location.pathname} onSelect={closeMenu} />
       )}
       {user && user.role === 'ADMIN' && (
-        <NavItem to="/neo-admin" label="Dashboard" icon={Shield} />
+        <NavItem to="/neo-admin" label="Dashboard" icon={Shield} currentPath={location.pathname} onSelect={closeMenu} />
       )}
-      {user && <NavItem to="/settings" label="Settings" icon={User} />}
+      {user && <NavItem to="/settings" label="Settings" icon={User} currentPath={location.pathname} onSelect={closeMenu} />}
     </>
   );
 
@@ -143,6 +149,7 @@ const Navbar = () => {
           <div style={{ display: 'flex', alignItems: 'center', gap: '1.8rem' }}>
             <button
               onClick={toggleTheme}
+              aria-label="Toggle theme"
               style={{
                 width: '44px', height: '44px', borderRadius: '14px', display: 'flex',
                 justifyContent: 'center', alignItems: 'center', color: 'var(--primary)',
@@ -158,6 +165,7 @@ const Navbar = () => {
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem' }}>
           <button
             onClick={toggleTheme}
+            aria-label="Toggle theme"
             className="navbar-hamburger"
             style={{ color: 'var(--primary)' }}
           >
