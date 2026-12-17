@@ -8,6 +8,7 @@ import {
 
 import { AuthProvider } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
+import { ToastProvider } from './components/ui';
 import ProtectedRoute from './components/ProtectedRoute';
 import Navbar from './components/Navbar';
 
@@ -65,8 +66,9 @@ function App() {
   return (
     <BrowserRouter>
       <ThemeProvider>
-        <AuthProvider>
-          <div className="app-container">
+        <ToastProvider>
+          <AuthProvider>
+            <div className="app-container">
             <Navbar />
             <main>
               <Suspense fallback={<RouteFallback />}>
@@ -185,8 +187,9 @@ function App() {
                 </Routes>
               </Suspense>
             </main>
-          </div>
-        </AuthProvider>
+            </div>
+          </AuthProvider>
+        </ToastProvider>
       </ThemeProvider>
     </BrowserRouter>
   );

@@ -60,7 +60,7 @@ describe('LoginPage', () => {
     expect(passwordInput.type).toBe('password');
 
     // Click toggle button
-    const toggleBtn = screen.getByRole('button', { name: '' }); // the button wrapping Lucide icon
+    const toggleBtn = screen.getByRole('button', { name: /show password/i });
     fireEvent.click(toggleBtn);
     expect(passwordInput.type).toBe('text');
 

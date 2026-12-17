@@ -3,10 +3,12 @@ import { useParams, Link, useNavigate } from 'react-router-dom';
 import { Calendar, MapPin, Ticket, Camera, Info, Loader2, ArrowLeft, Download, Image as ImageIcon, CreditCard, Send, Star, CheckCircle, ExternalLink } from 'lucide-react';
 import api from '../api';
 import { formatDateRange } from '../utils/dateUtils';
+import { useToast } from '../components/ui';
 
 const EventConsole = () => {
   const { regId } = useParams();
   const navigate = useNavigate();
+  const toast = useToast();
   const [registration, setRegistration] = useState(null);
   const [photos, setPhotos] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -75,7 +77,7 @@ const EventConsole = () => {
       link.parentNode.removeChild(link);
     } catch (err) {
       console.error('Failed to download zip', err);
-      alert('Failed to download selected photos.');
+      toast.error('Failed to download selected photos.');
     }
   };
 
@@ -96,7 +98,7 @@ const EventConsole = () => {
       link.click();
       link.parentNode.removeChild(link);
     } else {
-      alert("No QR Code generated yet for this pass.");
+      toast.warning('No QR Code generated yet for this pass.');
     }
   };
 
@@ -109,11 +111,11 @@ const EventConsole = () => {
         new_email: transferEmail,
         new_name: transferName
       });
-      alert('Ticket transferred successfully.');
+      toast.success('Ticket transferred successfully.');
       setTransferModalOpen(false);
-      window.location.href = '/tickets'; // redirect to tickets list since they no longer own it
+      navigate('/tickets');
     } catch (err) {
-      alert(err.response?.data?.detail || 'Failed to transfer ticket');
+      toast.error(err.response?.data?.detail || 'Failed to transfer ticket');
     } finally {
       setTransferring(false);
     }
@@ -129,10 +131,10 @@ const EventConsole = () => {
         rating: vendorRating,
         review: vendorReview
       });
-      alert('Thank you! Your rating has been submitted.');
+      toast.success('Thank you! Your rating has been submitted.');
       setRatingModalOpen(false);
     } catch (err) {
-      alert(err.response?.data?.non_field_errors?.[0] || err.response?.data?.detail || 'Failed to submit rating.');
+      toast.error(err.response?.data?.non_field_errors?.[0] || err.response?.data?.detail || 'Failed to submit rating.');
     } finally {
       setSubmittingRating(false);
     }

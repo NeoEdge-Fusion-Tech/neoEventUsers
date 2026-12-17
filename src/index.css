@@ -1,56 +1,5 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Manrope:wght@600;700;800;900&display=swap');
-
-:root {
-  /* Common Tokens */
-  --primary: #FFB173;
-  --primary-container: #ff9d52;
-  --secondary: #ff8c42;
-  --on-primary: #080C14;
-  --font-display: 'Manrope', sans-serif;
-  --font-body: 'Inter', sans-serif;
-  --glamour-blur: blur(24px);
-  --transition-smooth: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-/* Dark Theme (Default Elite) */
-[data-theme='dark'] {
-  --bg-color: #080C14;
-  --surface-low: #0D121F;
-  --surface: #121A2B;
-  --surface-high: #1A243D;
-  --surface-highest: #242F4D;
-  --on-surface: #ffffff;
-  --on-surface-variant: #CBD5E1;
-  --glass-bg: rgba(18, 26, 43, 0.85);
-  --glass-border: rgba(255, 255, 255, 0.1);
-  --glass-shadow: 0 10px 40px rgba(0, 0, 0, 0.6);
-  --accent-glow: rgba(255, 177, 115, 0.12);
-  --surface-tint: rgba(255, 255, 255, 0.05);
-  --surface-tint-strong: rgba(255, 255, 255, 0.1);
-}
-
-/* Light Theme (Arctic Depth) */
-[data-theme='light'] {
-  --bg-color: #F1F5F9;
-  --surface-low: #FFFFFF;
-  --surface: #E2E8F0;
-  --surface-high: #CBD5E1;
-  --surface-highest: #94A3B8;
-  --on-surface: #0F172A;
-  --on-surface-variant: #475569;
-  --glass-bg: rgba(255, 255, 255, 0.85);
-  --glass-border: rgba(15, 23, 42, 0.06);
-  --glass-shadow: 0 15px 45px rgba(15, 23, 42, 0.08);
-  --accent-glow: rgba(255, 177, 115, 0.1);
-  --surface-tint: rgba(15, 23, 42, 0.04);
-  --surface-tint-strong: rgba(15, 23, 42, 0.08);
-  
-  /* Contrast adjustments for light mode */
-  --primary: #E05E00;
-  --primary-container: #F97316;
-  --secondary: #EA580C;
-  --on-primary: #FFFFFF;
-}
+@import './styles/tokens.css';
+@import './styles/ui.css';
 
 * {
   margin: 0;
@@ -58,22 +7,14 @@
   box-sizing: border-box;
 }
 
-/* Most of this app sizes type/spacing in rem off the root font-size.
-   Scaling the root down on small screens shrinks all of it together,
-   instead of every component needing its own breakpoint. */
+/* Keep root font-size readable across devices (avoiding sub-14px text and iOS input zoom) */
 html {
   font-size: 100%;
 }
 
 @media (max-width: 768px) {
   html {
-    font-size: 87.5%; /* ~14px base */
-  }
-}
-
-@media (max-width: 480px) {
-  html {
-    font-size: 75%; /* ~12px base */
+    font-size: 93.75%; /* 15px base */
   }
 }
 
@@ -81,10 +22,28 @@ body {
   background-color: var(--bg-color);
   color: var(--on-surface);
   font-family: var(--font-body);
-  line-height: 1.6;
+  font-size: var(--text-base);
+  font-weight: var(--fw-normal);
+  line-height: 1.55;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   overflow-x: hidden;
-  transition: background-color 0.5s ease, color 0.5s ease;
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+/* Accessible keyboard focus indicator */
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 img, video {
@@ -296,24 +255,28 @@ img, video {
 }
 
 .responsive-page-pad {
-  padding: 4rem 6rem;
+  padding: 2rem clamp(1.25rem, 4vw, 3rem);
+  max-width: 1360px;
+  margin: 0 auto;
 }
 @media (max-width: 768px) {
   .responsive-page-pad {
-    padding: 2rem 1.5rem;
+    padding: 1.5rem 1.25rem;
   }
 }
 @media (max-width: 480px) {
   .responsive-page-pad {
-    padding: 1.5rem 1rem;
+    padding: 1.25rem 1rem;
   }
 }
 
 h1, h2, h3, h4 {
   font-family: var(--font-display);
   color: var(--on-surface);
-  letter-spacing: -0.03em;
-  transition: color 0.5s ease;
+  font-weight: var(--fw-bold);
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+  transition: color 0.3s ease;
 }
 
 .glass {
@@ -344,15 +307,16 @@ button {
 .btn-primary {
   background: linear-gradient(135deg, var(--primary), var(--primary-container));
   color: var(--on-primary);
-  border-radius: 12px;
-  font-weight: 800;
-  box-shadow: 0 4px 15px rgba(255, 177, 115, 0.2);
+  border-radius: var(--radius-sm);
+  font-weight: var(--fw-semibold);
+  font-size: var(--text-sm);
+  box-shadow: 0 2px 10px var(--accent-glow);
 }
 
 .btn-primary:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 12px 25px rgba(255, 177, 115, 0.4);
-  filter: brightness(1.1);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px var(--primary-border);
+  filter: brightness(1.05);
 }
 
 .btn-primary:active {
@@ -402,12 +366,21 @@ select:autofill {
   box-shadow: 0 0 0 1000px var(--surface) inset;
 }
 
-/* Invert Native Calendar/Date Picker Indicators */
-input[type="date"]::-webkit-calendar-picker-indicator,
-input[type="time"]::-webkit-calendar-picker-indicator,
-input[type="datetime-local"]::-webkit-calendar-picker-indicator {
+/* Theme-aware Native Calendar/Date Picker Indicators */
+[data-theme='dark'] input[type="date"]::-webkit-calendar-picker-indicator,
+[data-theme='dark'] input[type="time"]::-webkit-calendar-picker-indicator,
+[data-theme='dark'] input[type="datetime-local"]::-webkit-calendar-picker-indicator {
   filter: invert(0.9) sepia(0.2) saturate(1) hue-rotate(180deg);
   opacity: 0.85;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+[data-theme='light'] input[type="date"]::-webkit-calendar-picker-indicator,
+[data-theme='light'] input[type="time"]::-webkit-calendar-picker-indicator,
+[data-theme='light'] input[type="datetime-local"]::-webkit-calendar-picker-indicator {
+  filter: none;
+  opacity: 0.75;
   cursor: pointer;
   transition: all 0.2s ease;
 }
@@ -415,7 +388,6 @@ input[type="datetime-local"]::-webkit-calendar-picker-indicator {
 input[type="date"]::-webkit-calendar-picker-indicator:hover,
 input[type="time"]::-webkit-calendar-picker-indicator:hover,
 input[type="datetime-local"]::-webkit-calendar-picker-indicator:hover {
-  filter: invert(0.7) sepia(1) saturate(5) hue-rotate(15deg); /* Beautiful vibrant primary orange complement! */
   opacity: 1;
 }
 
@@ -438,7 +410,7 @@ input[type="datetime-local"]::-webkit-calendar-picker-indicator:hover {
 .admin-sidebar {
   width: 260px;
   min-height: 100vh;
-  background: rgba(8, 12, 20, 0.95);
+  background: var(--surface-low);
   border-right: 1px solid var(--glass-border);
   display: flex;
   flex-direction: column;
@@ -454,7 +426,7 @@ input[type="datetime-local"]::-webkit-calendar-picker-indicator:hover {
 .admin-main {
   margin-left: 260px;
   flex: 1;
-  padding: 3rem;
+  padding: 2rem clamp(1.5rem, 3vw, 2.5rem);
   max-width: calc(100vw - 260px);
   overflow-x: hidden;
 }

@@ -4,12 +4,14 @@ import { getNames } from 'country-list';
 import { eventService } from '../api/event';
 import { vendorService } from '../api/vendor';
 import { uploadEventBannerAssets } from '../utils/eventAssetUpload';
+import { useToast } from '../components/ui';
 import { 
   Loader2, Plus, Users, Trash2, Calendar, MapPin, Ticket, 
   Image as ImageIcon, Video, Clock, Eye, ShieldCheck, Info, X, Copy 
 } from 'lucide-react';
 
 const OwnerDashboard = () => {
+  const toast = useToast();
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
   
@@ -107,10 +109,11 @@ const OwnerDashboard = () => {
     setDuplicating(true);
     try {
       await eventService.duplicateEvent(eventId);
+      toast.success('Event duplicated successfully.');
       fetchEvents();
     } catch (err) {
       console.error(err);
-      alert('Failed to duplicate event.');
+      toast.error('Failed to duplicate event.');
     } finally {
       setDuplicating(false);
     }
@@ -235,11 +238,11 @@ const OwnerDashboard = () => {
     <div style={styles.container}>
       <header className="responsive-row" style={styles.header}>
         <div>
-          <span style={{ color: 'var(--primary)', fontWeight: 800, fontSize: '0.85rem', textTransform: 'uppercase', letterSpacing: '4px' }}>ORGANIZER PANEL</span>
-          <h1 style={{ fontSize: 'clamp(2.2rem, 6vw, 3.5rem)', fontWeight: 900, letterSpacing: '-1.5px', marginTop: '0.2rem' }}>Event <span style={{ color: 'var(--primary)' }}>Console</span></h1>
+          <span style={{ color: 'var(--primary)', fontWeight: 600, fontSize: 'var(--text-xs)', textTransform: 'uppercase', letterSpacing: '0.1em' }}>Organizer Panel</span>
+          <h1 style={{ fontSize: 'var(--text-2xl)', fontWeight: 700, letterSpacing: '-0.025em', marginTop: '0.25rem' }}>Event <span style={{ color: 'var(--primary)' }}>Console</span></h1>
         </div>
-        <button className="btn-primary" onClick={() => setShowCreate(true)} style={{ ...styles.addBtn, alignSelf: 'flex-start' }}>
-          <Plus size={20} /> New Event
+        <button className="btn-primary" onClick={() => setShowCreate(true)} style={{ ...styles.addBtn, alignSelf: 'flex-start', padding: '0.6rem 1.15rem', borderRadius: 'var(--radius-sm)', fontSize: 'var(--text-sm)', fontWeight: 600 }}>
+          <Plus size={16} /> New Event
         </button>
       </header>
 

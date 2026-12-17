@@ -2,9 +2,12 @@ import React, { useState, useEffect, useContext } from 'react';
 import { vendorService } from '../api/vendor';
 import { FolderPlus, Image as ImageIcon, Video, CalendarPlus, Loader2, Plus, UploadCloud, ArrowLeft } from 'lucide-react';
 import { AuthContext } from '../context/AuthContext';
+import { ConfirmDialog, useToast } from '../components/ui';
 
 const VendorDashboard = () => {
   const { user } = useContext(AuthContext);
+  const toast = useToast();
+  const [confirmState, setConfirmState] = useState(null);
   const [categories, setCategories] = useState([]);
   const [events, setEvents] = useState([]);
   const [gallery, setGallery] = useState([]);
@@ -103,9 +106,9 @@ const VendorDashboard = () => {
     } catch (err) { 
       console.error(err);
       if (err.response?.status === 400 && err.response?.data?.non_field_errors) {
-        alert('A category with this name already exists.');
+        toast.error('A category with this name already exists.');
       } else {
-        alert('Error saving category. Names must be unique.');
+        toast.error('Error saving category. Names must be unique.');
       }
     }
   };
@@ -123,17 +126,25 @@ const VendorDashboard = () => {
     if (fileInput) fileInput.value = '';
   };
 
-  const handleDeleteCategory = async (id) => {
-    if (window.confirm("Are you sure you want to delete this category? This may affect linked events.")) {
-      try {
-        await vendorService.deleteCategory(id);
-        if (editingCategory && editingCategory.id === id) cancelEditCategory();
-        fetchData();
-      } catch (err) {
-        console.error(err);
-        alert("Failed to delete category.");
-      }
-    }
+  const handleDeleteCategory = (id) => {
+    setConfirmState({
+      title: 'Delete Category',
+      description: 'Are you sure you want to delete this category? This may affect linked events.',
+      confirmLabel: 'Delete Category',
+      onConfirm: async () => {
+        try {
+          await vendorService.deleteCategory(id);
+          if (editingCategory && editingCategory.id === id) cancelEditCategory();
+          toast.success('Category deleted.');
+          fetchData();
+        } catch (err) {
+          console.error(err);
+          toast.error('Failed to delete category.');
+        } finally {
+          setConfirmState(null);
+        }
+      },
+    });
   };
 
   const handleCreateEvent = async (e) => {
@@ -141,34 +152,54 @@ const VendorDashboard = () => {
     try {
       await vendorService.createEvent(newEvent);
       setNewEvent({ category: '', system_event: '', name: '', location: '', address: '', state: '', date: '', details: '', description: '' });
+      toast.success('Portfolio event created.');
       fetchData();
-    } catch (err) { console.error(err); }
+    } catch (err) {
+      console.error(err);
+      toast.error('Failed to create event.');
+    }
   };
 
-  const handleDeleteEvent = async (e, id) => {
+  const handleDeleteEvent = (e, id) => {
     e.stopPropagation();
-    if (window.confirm("Are you sure you want to delete this event and all its media?")) {
-      try {
-        await vendorService.deleteEvent(id);
-        if (selectedEvent && selectedEvent.id === id) setSelectedEvent(null);
-        fetchData();
-      } catch (err) {
-        console.error(err);
-        alert("Failed to delete event.");
-      }
-    }
+    setConfirmState({
+      title: 'Delete Portfolio Event',
+      description: 'Are you sure you want to delete this event and all its media?',
+      confirmLabel: 'Delete Event',
+      onConfirm: async () => {
+        try {
+          await vendorService.deleteEvent(id);
+          if (selectedEvent && selectedEvent.id === id) setSelectedEvent(null);
+          toast.success('Event deleted.');
+          fetchData();
+        } catch (err) {
+          console.error(err);
+          toast.error('Failed to delete event.');
+        } finally {
+          setConfirmState(null);
+        }
+      },
+    });
   };
 
-  const handleDeleteMedia = async (id) => {
-    if (window.confirm("Are you sure you want to delete this media?")) {
-      try {
-        await vendorService.deleteGalleryMedia(id);
-        fetchData();
-      } catch (err) {
-        console.error(err);
-        alert("Failed to delete media.");
-      }
-    }
+  const handleDeleteMedia = (id) => {
+    setConfirmState({
+      title: 'Delete Media',
+      description: 'Are you sure you want to permanently delete this media item?',
+      confirmLabel: 'Delete Media',
+      onConfirm: async () => {
+        try {
+          await vendorService.deleteGalleryMedia(id);
+          toast.success('Media deleted.');
+          fetchData();
+        } catch (err) {
+          console.error(err);
+          toast.error('Failed to delete media.');
+        } finally {
+          setConfirmState(null);
+        }
+      },
+    });
   };
 
   const handleSystemEventSelect = (e) => {
@@ -208,7 +239,7 @@ const VendorDashboard = () => {
       fetchData();
     } catch (err) { 
       console.error(err); 
-      alert('Error uploading some media.');
+      toast.error('Error uploading some media.');
     } finally {
       setUploadingInvited(false);
     }
@@ -226,11 +257,11 @@ const VendorDashboard = () => {
 
       await Promise.all(uploadPromises);
       setInvitedMediaFiles([]);
-      alert('Media uploaded successfully!');
+      toast.success('Media uploaded successfully!');
       fetchAssignmentGallery(assignmentId);
     } catch (err) {
       console.error(err);
-      alert('Error uploading media.');
+      toast.error('Error uploading media.');
     } finally {
       setUploadingInvited(false);
     }
@@ -614,10 +645,10 @@ const VendorDashboard = () => {
                       const val = document.getElementById('business-name-input').value;
                       try {
                         await vendorService.updateBusinessProfile({ business_name: val });
-                        alert('Business name updated successfully!');
+                        toast.success('Business name updated successfully!');
                       } catch (err) {
                         console.error(err);
-                        alert('Failed to update business name.');
+                        toast.error('Failed to update business name.');
                       }
                     }}
                   >
@@ -644,10 +675,10 @@ const VendorDashboard = () => {
                     const val = document.getElementById('custom-url-input').value;
                     try {
                       await vendorService.updateBusinessProfile({ custom_url: val });
-                      alert('Custom URL updated successfully!');
+                      toast.success('Custom URL updated successfully!');
                     } catch (err) {
                       console.error(err);
-                      alert('Failed to update URL. It might already be taken.');
+                      toast.error('Failed to update URL. It might already be taken.');
                     }
                   }}
                 >
@@ -660,26 +691,35 @@ const VendorDashboard = () => {
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        open={Boolean(confirmState)}
+        onClose={() => setConfirmState(null)}
+        onConfirm={confirmState?.onConfirm}
+        title={confirmState?.title}
+        description={confirmState?.description}
+        confirmLabel={confirmState?.confirmLabel}
+      />
     </div>
   );
 }
 
 const styles = {
-  container: { padding: 'clamp(1.5rem, 5vw, 2.5rem)', maxWidth: '1200px', margin: '0 auto', color: 'var(--on-surface)' },
-  center: { display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh' },
-  title: { fontSize: '2.5rem', marginBottom: '30px' },
-  tabs: { display: 'flex', gap: '15px', marginBottom: '30px', flexWrap: 'wrap' },
-  tabBtn: { padding: '12px 24px', borderRadius: '12px', fontSize: '1rem', fontWeight: 600, cursor: 'pointer', border: 'none' },
-  section: { display: 'flex', flexDirection: 'column', gap: '30px' },
-  card: { padding: '30px', borderRadius: '24px' },
-  form: { display: 'flex', flexDirection: 'column', gap: '15px', marginTop: '20px' },
-  input: { padding: '15px', borderRadius: '12px', border: '1px solid var(--glass-border)', backgroundColor: 'var(--surface)', color: 'var(--on-surface)', fontSize: '1rem', outline: 'none' },
-  submitBtn: { padding: '15px', borderRadius: '12px', fontSize: '1rem', cursor: 'pointer', display: 'flex', justifyContent: 'center', alignItems: 'center' },
-  list: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '20px' },
-  listItem: { padding: '20px', borderRadius: '16px', transition: 'all 0.3s ease' },
-  grid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))', gap: '20px' },
-  mediaCard: { borderRadius: '16px', overflow: 'hidden' },
-  mediaImage: { width: '100%', height: '200px', objectFit: 'cover' }
+  container: { padding: '2rem clamp(1.25rem, 4vw, 3rem)', maxWidth: '1240px', margin: '0 auto', color: 'var(--on-surface)' },
+  center: { display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '60vh' },
+  title: { fontSize: 'var(--text-2xl)', fontWeight: 700, marginBottom: '1.5rem' },
+  tabs: { display: 'flex', gap: '0.5rem', marginBottom: '1.5rem', flexWrap: 'wrap' },
+  tabBtn: { padding: '0.5rem 1rem', borderRadius: 'var(--radius-sm)', fontSize: 'var(--text-sm)', fontWeight: 600, cursor: 'pointer', border: '1px solid var(--border-subtle)' },
+  section: { display: 'flex', flexDirection: 'column', gap: '1.5rem' },
+  card: { padding: '1.5rem', borderRadius: 'var(--radius-lg)' },
+  form: { display: 'flex', flexDirection: 'column', gap: '0.9rem', marginTop: '1rem' },
+  input: { padding: '0.65rem 0.9rem', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-default)', backgroundColor: 'var(--surface)', color: 'var(--on-surface)', fontSize: '0.9375rem', outline: 'none' },
+  submitBtn: { padding: '0.65rem 1.25rem', borderRadius: 'var(--radius-sm)', fontSize: 'var(--text-sm)', fontWeight: 600, cursor: 'pointer', display: 'flex', justifyContent: 'center', alignItems: 'center' },
+  list: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '1.25rem' },
+  listItem: { padding: '1.25rem', borderRadius: 'var(--radius-lg)', transition: 'all 0.2s ease' },
+  grid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))', gap: '1.15rem' },
+  mediaCard: { borderRadius: 'var(--radius-md)', overflow: 'hidden' },
+  mediaImage: { width: '100%', height: '190px', objectFit: 'cover' }
 };
 
 export default VendorDashboard;

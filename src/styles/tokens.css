@@ -1,0 +1,179 @@
+/* ==========================================================================
+   NeoEvent Design Tokens — Sleek Editorial Deep Navy + Warm Amber (#FFB173)
+   ========================================================================== */
+
+:root {
+  /* Brand Accent (Dark Default) */
+  --primary: #FFB173;
+  --primary-container: #FF9D52;
+  --secondary: #FF8C42;
+  --on-primary: #080C14;
+
+  /* Typography Families */
+  --font-display: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-body: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+
+  /* Strict 7-Step Typography Scale */
+  --text-xs: 0.75rem;       /* 12px — badges, captions */
+  --text-sm: 0.84375rem;    /* 13.5px — nav, buttons, meta */
+  --text-base: 0.90625rem;  /* 14.5px — body copy */
+  --text-lg: 1rem;          /* 16px — card titles */
+  --text-xl: 1.25rem;       /* 20px — section headers */
+  --text-2xl: 1.625rem;     /* 26px — page titles */
+  --text-display: clamp(2.15rem, 4.5vw, 3.35rem); /* Hero display only */
+
+  /* Restrained Font Weights */
+  --fw-normal: 400;
+  --fw-medium: 500;
+  --fw-semibold: 600;
+  --fw-bold: 700;
+
+  /* Crisp Architectural Radii */
+  --radius-xs: 6px;
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+  --radius-full: 9999px;
+
+  /* Spacing Scale */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+
+  /* Motion & Blur */
+  --glamour-blur: blur(18px);
+  --transition-fast: 140ms cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-base: 220ms cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* Z-index layers */
+  --z-sticky: 100;
+  --z-dropdown: 200;
+  --z-modal: 1000;
+  --z-toast: 1100;
+}
+
+/* ── Dark Theme (Deep Navy + Warm Amber) ──────────────────────────────────── */
+[data-theme='dark'],
+:root {
+  color-scheme: dark;
+  --bg-color: #080C14;
+  --surface-low: #0E1422;
+  --surface: #131B2E;
+  --surface-high: #1A243B;
+  --surface-highest: #23304D;
+
+  --on-surface: #F1F5F9;
+  --on-surface-variant: #94A3B8;
+  --on-surface-muted: #64748B;
+
+  --border-subtle: rgba(255, 255, 255, 0.07);
+  --border-default: rgba(255, 255, 255, 0.11);
+  --border-strong: rgba(255, 255, 255, 0.18);
+  --outline: rgba(255, 255, 255, 0.12);
+
+  --header-bg: rgba(8, 12, 20, 0.78);
+  --glass-bg: rgba(14, 20, 34, 0.8);
+  --glass-border: rgba(255, 255, 255, 0.07);
+  --glass-shadow: 0 8px 30px rgba(0, 0, 0, 0.4);
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 6px 20px rgba(0, 0, 0, 0.38);
+  --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.52);
+
+  --accent-glow: rgba(255, 177, 115, 0.11);
+  --primary-tint: rgba(255, 177, 115, 0.1);
+  --primary-border: rgba(255, 177, 115, 0.26);
+  --surface-tint: rgba(255, 255, 255, 0.04);
+  --surface-tint-strong: rgba(255, 255, 255, 0.08);
+  --surface-variant: #1A243B;
+
+  /* Semantic Status Tokens */
+  --success: #34D399;
+  --success-bg: rgba(16, 185, 129, 0.12);
+  --success-border: rgba(52, 211, 153, 0.25);
+
+  --warning: #FBBF24;
+  --warning-bg: rgba(245, 158, 11, 0.12);
+  --warning-border: rgba(251, 191, 36, 0.25);
+
+  --danger: #F87171;
+  --danger-bg: rgba(239, 68, 68, 0.12);
+  --danger-border: rgba(248, 113, 113, 0.28);
+
+  --info: #60A5FA;
+  --info-bg: rgba(59, 130, 246, 0.12);
+  --info-border: rgba(96, 165, 250, 0.25);
+
+  --focus-ring: 0 0 0 2px rgba(255, 177, 115, 0.38);
+  --skeleton-base: rgba(255, 255, 255, 0.05);
+  --skeleton-shine: rgba(255, 255, 255, 0.11);
+}
+
+/* ── Light Theme (Arctic Depth + Warm Amber) ─────────────────────────────── */
+[data-theme='light'] {
+  color-scheme: light;
+  --bg-color: #F8FAFC;
+  --surface-low: #FFFFFF;
+  --surface: #F1F5F9;
+  --surface-high: #E2E8F0;
+  --surface-highest: #CBD5E1;
+
+  --on-surface: #0F172A;
+  --on-surface-variant: #475569;
+  --on-surface-muted: #64748B;
+
+  --border-subtle: rgba(15, 23, 42, 0.07);
+  --border-default: rgba(15, 23, 42, 0.12);
+  --border-strong: rgba(15, 23, 42, 0.2);
+  --outline: rgba(15, 23, 42, 0.14);
+
+  --header-bg: rgba(255, 255, 255, 0.82);
+  --glass-bg: rgba(255, 255, 255, 0.88);
+  --glass-border: rgba(15, 23, 42, 0.08);
+  --glass-shadow: 0 8px 28px rgba(15, 23, 42, 0.06);
+  --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.05);
+  --shadow-md: 0 6px 20px rgba(15, 23, 42, 0.08);
+  --shadow-lg: 0 16px 40px rgba(15, 23, 42, 0.12);
+
+  /* Contrast-tuned Warm Amber for Light Mode */
+  --primary: #D95B00;
+  --primary-container: #EA6A12;
+  --secondary: #EA580C;
+  --on-primary: #FFFFFF;
+
+  --accent-glow: rgba(217, 91, 0, 0.09);
+  --primary-tint: rgba(217, 91, 0, 0.09);
+  --primary-border: rgba(217, 91, 0, 0.24);
+  --surface-tint: rgba(15, 23, 42, 0.035);
+  --surface-tint-strong: rgba(15, 23, 42, 0.07);
+  --surface-variant: #E2E8F0;
+
+  /* Semantic Status Tokens */
+  --success: #047857;
+  --success-bg: rgba(16, 185, 129, 0.1);
+  --success-border: rgba(4, 120, 87, 0.24);
+
+  --warning: #B45309;
+  --warning-bg: rgba(245, 158, 11, 0.12);
+  --warning-border: rgba(180, 83, 9, 0.24);
+
+  --danger: #DC2626;
+  --danger-bg: rgba(239, 68, 68, 0.09);
+  --danger-border: rgba(220, 38, 38, 0.24);
+
+  --info: #1D4ED8;
+  --info-bg: rgba(59, 130, 246, 0.1);
+  --info-border: rgba(29, 78, 216, 0.22);
+
+  --focus-ring: 0 0 0 2px rgba(217, 91, 0, 0.28);
+  --skeleton-base: rgba(15, 23, 42, 0.05);
+  --skeleton-shine: rgba(15, 23, 42, 0.1);
+}

@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import api from '../api/axios';
 import { AuthContext } from '../context/AuthContext';
+import { useToast } from '../components/ui';
 
 /* ── helpers ─────────────────────────────────────────── */
 const aiColors = {
@@ -24,20 +25,20 @@ const roleColor = {
   VALIDATOR: '#94a3b8',
 };
 const StatCard = ({ icon: Icon, label, value, sub, color = 'var(--primary)' }) => (
-  <div className="glass" style={{ padding: '2rem', borderRadius: '20px', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-    <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem', color: 'var(--on-surface-variant)', fontSize: '0.8rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '1px' }}>
-      <Icon size={18} color={color} />
+  <div className="glass" style={{ padding: '1.25rem 1.35rem', borderRadius: 'var(--radius-lg)', display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+    <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', color: 'var(--on-surface-variant)', fontSize: 'var(--text-xs)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+      <Icon size={15} color={color} />
       {label}
     </div>
-    <div style={{ fontSize: '2.4rem', fontWeight: 950, letterSpacing: '-1px', color }}>{value}</div>
-    {sub && <div style={{ fontSize: '0.8rem', color: 'var(--on-surface-variant)', fontWeight: 600 }}>{sub}</div>}
+    <div style={{ fontSize: '1.75rem', fontWeight: 700, letterSpacing: '-0.025em', color }}>{value}</div>
+    {sub && <div style={{ fontSize: 'var(--text-xs)', color: 'var(--on-surface-muted)', fontWeight: 500 }}>{sub}</div>}
   </div>
 );
 
 const AiBadge = ({ status }) => {
-  const c = aiColors[status] || { color: '#94a3b8', bg: 'rgba(148,163,184,0.1)' };
+  const c = aiColors[status] || { color: 'var(--on-surface-muted)', bg: 'var(--surface-tint)' };
   return (
-    <span style={{ background: c.bg, color: c.color, padding: '0.2rem 0.6rem', borderRadius: '6px', fontSize: '0.7rem', fontWeight: 800, border: `1px solid ${c.color}44`, whiteSpace: 'nowrap' }}>
+    <span style={{ background: c.bg, color: c.color, padding: '0.2rem 0.55rem', borderRadius: 'var(--radius-full)', fontSize: '0.7rem', fontWeight: 600, border: `1px solid ${c.color}33`, whiteSpace: 'nowrap' }}>
       {status?.replace(/_/g, ' ')}
     </span>
   );
@@ -46,6 +47,7 @@ const AiBadge = ({ status }) => {
 /* ── main component ───────────────────────────────────── */
 const NeoAdminDashboard = () => {
   const { user } = useContext(AuthContext);
+  const toast = useToast();
   const navigate = useNavigate();
 
   const [activeSection, setActiveSection] = useState('overview'); // overview | events | users
@@ -196,7 +198,7 @@ const NeoAdminDashboard = () => {
       setEditingUserData(r.data);
     } catch (e) {
       console.error(e);
-      alert('Failed to load user details');
+      toast.error('Failed to load user details.');
       setEditingUserId(null);
     }
   };
@@ -206,13 +208,13 @@ const NeoAdminDashboard = () => {
     setIsSavingUser(true);
     try {
       await api.put(`/neo-admin/users/${editingUserId}/`, editingUserData);
-      alert('User updated successfully');
+      toast.success('User updated successfully.');
       setEditingUserId(null);
       setEditingUserData(null);
       fetchUsers(userSearch, userRoleFilter); // refresh
     } catch (e) {
       console.error(e);
-      alert('Failed to update user');
+      toast.error('Failed to update user.');
     } finally {
       setIsSavingUser(false);
     }
@@ -238,10 +240,11 @@ const NeoAdminDashboard = () => {
     try {
       const r = await api.post('/neo-admin/users/invite/', inviteData);
       setInviteResult(r.data);
+      toast.success('Invitation created successfully.');
       fetchUsers(userSearch, userRoleFilter);
     } catch (e) {
       console.error(e);
-      alert(e.response?.data?.detail || 'Failed to invite user');
+      toast.error(e.response?.data?.detail || 'Failed to invite user.');
     } finally {
       setIsSubmittingInvite(false);
     }

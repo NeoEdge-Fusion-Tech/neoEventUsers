@@ -1,13 +1,40 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import {
-  Search, Calendar, Ticket, User, LogOut,
-  Disc, Sun, Moon, Camera, Image as ImageIcon,
-  Briefcase, Shield, Menu, X // Added for generic Vendor icon, Admin icon, and mobile menu
+  Search,
+  Calendar,
+  Ticket,
+  Settings,
+  LogOut,
+  Disc,
+  Sun,
+  Moon,
+  Image as ImageIcon,
+  Briefcase,
+  Shield,
+  Menu,
+  X,
+  ChevronDown,
+  Repeat,
 } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
-import { useAuth } from "../hooks/useAuth"; // Point to the hook file
+import { useAuth } from '../hooks/useAuth';
 import './Navbar.css';
+
+const getShortDisplayName = (user) => {
+  if (!user) return '';
+  if (user.first_name) return user.first_name;
+  const raw = user.username || user.email || '';
+  return raw.includes('@') ? raw.split('@')[0] : raw;
+};
+
+const getInitials = (user) => {
+  const name = getShortDisplayName(user);
+  if (!name) return 'U';
+  const parts = name.split(/[._\s-]+/).filter(Boolean);
+  if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+  return name.slice(0, 2).toUpperCase();
+};
 
 const NavItem = ({ to, label, icon: Icon, currentPath, onSelect }) => {
   const isActive = currentPath === to;
@@ -15,13 +42,10 @@ const NavItem = ({ to, label, icon: Icon, currentPath, onSelect }) => {
     <Link
       to={to}
       onClick={onSelect}
-      className="navbar-link"
-      style={{
-        color: isActive ? 'var(--primary)' : 'var(--on-surface-variant)',
-        background: isActive ? 'rgba(255, 177, 115, 0.1)' : 'transparent',
-      }}
+      className={`navbar-link ${isActive ? 'navbar-link--active' : ''}`.trim()}
     >
-      <Icon size={18} strokeWidth={isActive ? 2.5 : 2} /> {label}
+      <Icon size={15} strokeWidth={isActive ? 2.2 : 1.8} aria-hidden="true" />
+      <span>{label}</span>
     </Link>
   );
 };
@@ -31,156 +55,271 @@ const Navbar = () => {
   const location = useLocation();
   const { theme, toggleTheme } = useTheme();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
+  const accountRef = useRef(null);
 
-  const closeMenu = () => setMenuOpen(false);
+  const closeAll = () => {
+    setMenuOpen(false);
+    setAccountOpen(false);
+  };
+
+  useEffect(() => {
+    if (!accountOpen) return;
+    const handleOutside = (e) => {
+      if (accountRef.current && !accountRef.current.contains(e.target)) {
+        setAccountOpen(false);
+      }
+    };
+    const handleKey = (e) => {
+      if (e.key === 'Escape') setAccountOpen(false);
+    };
+    document.addEventListener('mousedown', handleOutside);
+    window.addEventListener('keydown', handleKey);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      window.removeEventListener('keydown', handleKey);
+    };
+  }, [accountOpen]);
+
+  const handleSwitchProfile = async (role) => {
+    try {
+      await switchProfile(role);
+      closeAll();
+      window.location.assign('/');
+    } catch (e) {
+      console.error('Failed to switch profile', e);
+    }
+  };
 
   const navLinks = (
     <>
-      <NavItem to="/" label="Explore" icon={Search} currentPath={location.pathname} onSelect={closeMenu} />
+      <NavItem to="/" label="Explore" icon={Search} currentPath={location.pathname} onSelect={closeAll} />
       {user && user.role === 'ATTENDEE' && (
-        <NavItem to="/tickets" label="Dashboard" icon={Ticket} currentPath={location.pathname} onSelect={closeMenu} />
+        <NavItem to="/tickets" label="Dashboard" icon={Ticket} currentPath={location.pathname} onSelect={closeAll} />
       )}
       {user && user.role === 'VENDOR' && (
         <>
-          <NavItem to="/vendor/dashboard" label="Dashboard" icon={Briefcase} currentPath={location.pathname} onSelect={closeMenu} />
+          <NavItem to="/vendor/dashboard" label="Dashboard" icon={Briefcase} currentPath={location.pathname} onSelect={closeAll} />
           <NavItem
             to={user.vendor_business_id ? `/vendor/profile/${user.vendor_business_id}` : '#'}
             label="Portfolio"
             icon={ImageIcon}
             currentPath={location.pathname}
-            onSelect={closeMenu}
+            onSelect={closeAll}
           />
         </>
       )}
       {user && user.role === 'OWNER' && (
-        <NavItem to="/owner/dashboard" label="Events" icon={Calendar} currentPath={location.pathname} onSelect={closeMenu} />
+        <NavItem to="/owner/dashboard" label="Events" icon={Calendar} currentPath={location.pathname} onSelect={closeAll} />
       )}
       {user && user.role === 'ADMIN' && (
-        <NavItem to="/neo-admin" label="Dashboard" icon={Shield} currentPath={location.pathname} onSelect={closeMenu} />
+        <NavItem to="/neo-admin" label="Dashboard" icon={Shield} currentPath={location.pathname} onSelect={closeAll} />
       )}
-      {user && <NavItem to="/settings" label="Settings" icon={User} currentPath={location.pathname} onSelect={closeMenu} />}
     </>
   );
 
-  const profileSection = user ? (
-    <>
-      <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem' }}>
-        <div style={{ width: '48px', height: '48px', borderRadius: '12px', background: '#eee', display: 'flex', justifyContent: 'center', alignItems: 'center', border: '2px solid var(--primary)', overflow: 'hidden', flexShrink: 0 }}>
-          {user.profile_image ? (
-            <img src={user.profile_image} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-          ) : (
-            <User size={24} color="var(--primary)" />
-          )}
-        </div>
-        <div>
-          <div style={{ fontSize: '0.85rem', fontWeight: 900, color: 'var(--on-surface)' }}>{user.username}</div>
-          <div style={{ fontSize: '0.7rem', color: 'var(--primary)', fontWeight: 800, textTransform: 'uppercase' }}>{user.role}</div>
-        </div>
-      </div>
-
-      {user.available_profiles && user.available_profiles.length > 1 && (
-        <div className="profile-switcher" style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginTop: '0.5rem', marginBottom: '0.5rem' }}>
-          {user.available_profiles.map(role => (
-            role !== user.role && (
-              <button
-                key={role}
-                onClick={async () => {
-                  try {
-                    await switchProfile(role);
-                    window.location.href = '/'; // redirect to home to refresh views
-                  } catch (e) {
-                    console.error("Failed to switch profile", e);
-                  }
-                }}
-                style={{
-                  fontSize: '0.7rem', padding: '0.3rem 0.6rem', borderRadius: '6px',
-                  background: 'var(--surface-variant)', color: 'var(--on-surface)',
-                  border: '1px solid var(--outline)', cursor: 'pointer', fontWeight: 'bold'
-                }}
-              >
-                Switch to {role}
-              </button>
-            )
-          ))}
-        </div>
-      )}
-
-      <button onClick={() => { closeMenu(); logout(); }} className="navbar-link" style={{ background: 'transparent', color: 'var(--on-surface-variant)', width: '100%' }}>
-        <LogOut size={20} /> Log out
-      </button>
-    </>
-  ) : (
-    <div style={{ display: 'flex', gap: '1rem', alignItems: 'center', flexWrap: 'wrap' }}>
-      <Link to="/login" onClick={closeMenu} style={{ textDecoration: 'none', color: 'var(--on-surface)', fontWeight: 700, fontSize: '0.9rem' }}>
-        LOGIN
-      </Link>
-      <Link
-        to="/signup"
-        onClick={closeMenu}
-        style={{
-          textDecoration: 'none',
-          padding: '0.8rem 1.5rem',
-          borderRadius: '12px',
-          background: 'var(--on-surface)',
-          color: 'var(--bg-color)',
-          fontSize: '0.85rem',
-          fontWeight: 700,
-        }}
-        className="hover-scale"
-      >
-        JOIN NEO
-      </Link>
-    </div>
-  );
+  const shortName = getShortDisplayName(user);
+  const initials = getInitials(user);
 
   return (
-    <nav className="glass navbar">
+    <nav className="navbar" aria-label="Main navigation">
       <div className="navbar-bar">
-        <div className="logo" style={{ fontSize: '1.6rem', fontWeight: 900, color: 'var(--primary)', display: 'flex', alignItems: 'center', gap: '0.7rem', flexShrink: 0 }}>
-          <Disc size={32} strokeWidth={3} style={{ color: 'var(--primary)' }} />
-          <span style={{ letterSpacing: '-1px' }}>NEOEVENT</span>
-        </div>
+        {/* Left: Refined Brand */}
+        <Link to="/" onClick={closeAll} className="navbar-brand">
+          <span className="navbar-brand__mark" aria-hidden="true">
+            <Disc size={16} strokeWidth={2.6} />
+          </span>
+          <span>
+            <span className="navbar-brand__accent">Neo</span>Event
+          </span>
+        </Link>
 
-        <div className="navbar-desktop-group">
-          <div style={{ display: 'flex', gap: '1.2rem', background: 'rgba(0, 0, 0, 0.02)', padding: '0.6rem', borderRadius: '20px' }}>
-            {navLinks}
-          </div>
+        {/* Center: Clean Borderless Navigation */}
+        <div className="navbar-center">{navLinks}</div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '1.8rem' }}>
-            <button
-              onClick={toggleTheme}
-              aria-label="Toggle theme"
-              style={{
-                width: '44px', height: '44px', borderRadius: '14px', display: 'flex',
-                justifyContent: 'center', alignItems: 'center', color: 'var(--primary)',
-                background: 'rgba(255, 177, 115, 0.1)', border: '1px solid rgba(255, 177, 115, 0.2)',
-              }}
-            >
-              {theme === 'dark' ? <Sun size={22} /> : <Moon size={22} />}
-            </button>
-            {profileSection}
-          </div>
-        </div>
-
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem' }}>
+        {/* Right: Subtle Theme Toggle + Account Dropdown */}
+        <div className="navbar-right">
           <button
+            type="button"
             onClick={toggleTheme}
             aria-label="Toggle theme"
-            className="navbar-hamburger"
-            style={{ color: 'var(--primary)' }}
+            className="navbar-icon-btn"
           >
-            {theme === 'dark' ? <Sun size={20} /> : <Moon size={20} />}
+            {theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
           </button>
-          <button onClick={() => setMenuOpen(o => !o)} className="navbar-hamburger" aria-label="Toggle menu">
-            {menuOpen ? <X size={22} /> : <Menu size={22} />}
+
+          {user ? (
+            <div className="navbar-account" ref={accountRef}>
+              <button
+                type="button"
+                className="navbar-account__trigger"
+                aria-label="Account menu"
+                aria-haspopup="menu"
+                aria-expanded={accountOpen}
+                onClick={() => setAccountOpen((o) => !o)}
+              >
+                <span className="navbar-avatar">
+                  {user.profile_image ? (
+                    <img src={user.profile_image} alt={user.username} />
+                  ) : (
+                    initials
+                  )}
+                </span>
+                <span className="navbar-account__name">{shortName}</span>
+                <ChevronDown size={14} className="navbar-account__chevron" aria-hidden="true" />
+              </button>
+
+              {accountOpen && (
+                <div className="navbar-dropdown" role="menu">
+                  <div className="navbar-dropdown__header">
+                    <div className="navbar-dropdown__user">{user.username}</div>
+                    <div className="navbar-dropdown__meta">
+                      <span className="navbar-dropdown__role">{user.role}</span>
+                    </div>
+                  </div>
+
+                  <Link
+                    to="/settings"
+                    role="menuitem"
+                    onClick={closeAll}
+                    className="navbar-dropdown__item"
+                  >
+                    <Settings size={15} aria-hidden="true" />
+                    <span>Settings</span>
+                  </Link>
+
+                  {user.available_profiles && user.available_profiles.length > 1 && (
+                    <>
+                      <div className="navbar-dropdown__divider" />
+                      <div className="navbar-dropdown__section-label">Switch Profile</div>
+                      {user.available_profiles.map(
+                        (role) =>
+                          role !== user.role && (
+                            <button
+                              key={role}
+                              type="button"
+                              role="menuitem"
+                              className="navbar-dropdown__item"
+                              onClick={() => handleSwitchProfile(role)}
+                            >
+                              <Repeat size={14} aria-hidden="true" />
+                              <span>Switch to {role}</span>
+                            </button>
+                          )
+                      )}
+                    </>
+                  )}
+
+                  <div className="navbar-dropdown__divider" />
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      closeAll();
+                      logout();
+                    }}
+                    className="navbar-dropdown__item navbar-dropdown__item--danger"
+                  >
+                    <LogOut size={15} aria-hidden="true" />
+                    <span>Log out</span>
+                  </button>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="navbar-auth-links">
+              <Link to="/login" onClick={closeAll} className="navbar-login-link">
+                Log in
+              </Link>
+              <Link to="/signup" onClick={closeAll} className="navbar-join-link">
+                Get started
+              </Link>
+            </div>
+          )}
+        </div>
+
+        {/* Mobile Controls */}
+        <div className="navbar-mobile-controls">
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label="Toggle theme"
+            className="navbar-icon-btn"
+          >
+            {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
+          </button>
+          <button
+            type="button"
+            onClick={() => setMenuOpen((o) => !o)}
+            className="navbar-icon-btn"
+            aria-label="Toggle menu"
+            aria-expanded={menuOpen}
+          >
+            {menuOpen ? <X size={19} /> : <Menu size={19} />}
           </button>
         </div>
       </div>
 
+      {/* Mobile Drawer */}
       <div className={`navbar-mobile-panel ${menuOpen ? 'open' : ''}`}>
         {navLinks}
+        {user && (
+          <NavItem to="/settings" label="Settings" icon={Settings} currentPath={location.pathname} onSelect={closeAll} />
+        )}
         <div className="navbar-mobile-divider" />
-        {profileSection}
+        {user ? (
+          <>
+            <div className="navbar-mobile-user">
+              <span className="navbar-avatar">
+                {user.profile_image ? (
+                  <img src={user.profile_image} alt={user.username} />
+                ) : (
+                  initials
+                )}
+              </span>
+              <div style={{ minWidth: 0 }}>
+                <div className="navbar-dropdown__user">{user.username}</div>
+                <span className="navbar-dropdown__role">{user.role}</span>
+              </div>
+            </div>
+            {user.available_profiles &&
+              user.available_profiles.length > 1 &&
+              user.available_profiles.map(
+                (role) =>
+                  role !== user.role && (
+                    <button
+                      key={role}
+                      type="button"
+                      className="navbar-dropdown__item"
+                      onClick={() => handleSwitchProfile(role)}
+                    >
+                      <Repeat size={14} aria-hidden="true" />
+                      <span>Switch to {role}</span>
+                    </button>
+                  )
+              )}
+            <button
+              type="button"
+              onClick={() => {
+                closeAll();
+                logout();
+              }}
+              className="navbar-dropdown__item navbar-dropdown__item--danger"
+            >
+              <LogOut size={15} aria-hidden="true" />
+              <span>Log out</span>
+            </button>
+          </>
+        ) : (
+          <div className="navbar-auth-links" style={{ paddingTop: '0.25rem' }}>
+            <Link to="/login" onClick={closeAll} className="navbar-login-link">
+              Log in
+            </Link>
+            <Link to="/signup" onClick={closeAll} className="navbar-join-link">
+              Get started
+            </Link>
+          </div>
+        )}
       </div>
     </nav>
   );

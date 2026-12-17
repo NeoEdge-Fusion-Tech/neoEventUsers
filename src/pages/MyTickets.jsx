@@ -1,13 +1,22 @@
 import React, { useState, useEffect } from 'react';
-import { Ticket, Calendar, MapPin, Camera, ArrowRight, Download, Loader2, ShieldCheck, Zap } from 'lucide-react';
+import {
+  Ticket,
+  Calendar,
+  MapPin,
+  ArrowRight,
+  ShieldCheck,
+  Zap,
+  Sparkles,
+} from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import api from '../api';
 import { formatDateRange } from '../utils/dateUtils';
-import { useNavigate } from 'react-router-dom';
+import { Button, Badge, Card, Tabs, Skeleton, EmptyState } from '../components/ui';
 
 const MyTickets = () => {
   const [upcomingRegistrations, setUpcomingRegistrations] = useState([]);
   const [pastRegistrations, setPastRegistrations] = useState([]);
-  const [activeTab, setActiveTab] = useState('upcoming'); // 'upcoming' or 'past'
+  const [activeTab, setActiveTab] = useState('upcoming');
   const [photoCount, setPhotoCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
@@ -18,17 +27,16 @@ const MyTickets = () => {
         const [upcomingRes, pastRes, countRes] = await Promise.all([
           api.get('/attendee/events/upcoming/').catch(() => ({ data: { results: [] } })),
           api.get('/attendee/events/history/').catch(() => ({ data: { results: [] } })),
-          api.get('/photos/stats/count/').catch(() => ({ data: { count: 0 } }))
+          api.get('/photos/stats/count/').catch(() => ({ data: { count: 0 } })),
         ]);
-        
+
         const upcoming = upcomingRes.data.results || upcomingRes.data || [];
         const past = pastRes.data.results || pastRes.data || [];
-        
+
         setUpcomingRegistrations(upcoming);
         setPastRegistrations(past);
         setPhotoCount(countRes.data.count || 0);
-        
-        // Auto-switch to past tab if there are no upcoming events but there are past events
+
         if (upcoming.length === 0 && past.length > 0) {
           setActiveTab('past');
         }
@@ -41,153 +49,298 @@ const MyTickets = () => {
     fetchData();
   }, []);
 
-  const handleTicketClick = (reg) => {
-    navigate(`/event-console/${reg.id}`);
-  };
+  const visibleRegistrations =
+    activeTab === 'upcoming' ? upcomingRegistrations : pastRegistrations;
 
-  if (loading) return <div style={{ display: 'flex', justifyContent: 'center', padding: '10rem' }}><Loader2 className="animate-spin" size={48} color="var(--primary)" /></div>;
+  const tabs = [
+    { key: 'upcoming', label: 'Upcoming', count: upcomingRegistrations.length },
+    { key: 'past', label: 'Past', count: pastRegistrations.length },
+  ];
 
   return (
-    <div className="my-tickets-container responsive-page-pad" style={{ maxWidth: '1400px', margin: '0 auto' }}>
-      <header className="responsive-row" style={{ marginBottom: '3rem', justifyContent: 'space-between', alignItems: 'center', gap: '1.5rem' }}>
+    <div className="responsive-page-pad">
+      <header
+        className="responsive-row"
+        style={{
+          marginBottom: '2rem',
+          justifyContent: 'space-between',
+          alignItems: 'flex-end',
+          gap: '1.25rem',
+        }}
+      >
         <div>
-          <span style={{ color: 'var(--primary)', fontWeight: 800, fontSize: '0.8rem', textTransform: 'uppercase', letterSpacing: '3px' }}>Identity & Access</span>
-          <h1 style={{ fontSize: 'clamp(2rem, 6vw, 3.5rem)', marginBottom: '0.5rem', fontWeight: 900, letterSpacing: '-1.5px', marginTop: '0.5rem' }}>My <span style={{ color: 'var(--primary)' }}>Tickets</span></h1>
-          <p style={{ color: 'var(--on-surface-variant)', fontSize: 'clamp(0.95rem, 2vw, 1.1rem)', fontWeight: 500 }}>Manage your events and access credentials.</p>
+          <Badge variant="primary" size="sm">
+            Identity &amp; Access
+          </Badge>
+          <h1 style={{ fontSize: 'var(--text-2xl)', marginTop: '0.5rem', marginBottom: '0.25rem' }}>
+            My <span style={{ color: 'var(--primary)' }}>Tickets</span>
+          </h1>
+          <p style={{ color: 'var(--on-surface-variant)', fontSize: 'var(--text-base)' }}>
+            Manage your event passes, check-ins, and AI-matched photo galleries.
+          </p>
         </div>
-        <div className="glass" style={{ padding: '0.8rem 1.6rem', borderRadius: '20px', textAlign: 'center', border: '1px solid var(--primary)', alignSelf: 'flex-start' }}>
-          <div style={{ fontSize: '0.75rem', color: 'var(--primary)', fontWeight: 800, letterSpacing: '1.5px' }}>PHOTOS OF ME</div>
-          <div style={{ fontSize: '2.2rem', fontWeight: 900, color: 'var(--on-surface)' }}>{photoCount}</div>
-        </div>
+
+        <Card variant="elevated" padding="sm" style={{ minWidth: '150px', textAlign: 'center' }}>
+          <div
+            style={{
+              fontSize: 'var(--text-xs)',
+              color: 'var(--primary)',
+              fontWeight: 'var(--fw-semibold)',
+              textTransform: 'uppercase',
+              letterSpacing: '0.06em',
+            }}
+          >
+            Photos of Me
+          </div>
+          <div style={{ fontSize: '1.6rem', fontWeight: 'var(--fw-bold)', marginTop: '0.15rem' }}>
+            {photoCount}
+          </div>
+        </Card>
       </header>
 
-      <div className="responsive-dashboard-grid">
+      <div className="responsive-dashboard-grid" style={{ gap: '2rem' }}>
         <section>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '2rem' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem' }}>
-              <div style={{ width: '30px', height: '3px', background: 'var(--primary)', borderRadius: '2px' }}></div>
-              <h2 style={{ fontSize: '1.4rem', fontWeight: 900, letterSpacing: '-0.3px' }}>MY TICKETS</h2>
-            </div>
-            
-            <div className="glass" style={{ display: 'flex', padding: '0.3rem', borderRadius: '50px' }}>
-              <button 
-                onClick={() => setActiveTab('upcoming')}
-                style={{ 
-                  padding: '0.5rem 1.2rem', borderRadius: '50px', border: 'none', 
-                  background: activeTab === 'upcoming' ? 'var(--primary)' : 'transparent',
-                  color: activeTab === 'upcoming' ? 'var(--on-primary)' : 'var(--on-surface-variant)',
-                  fontWeight: 700, cursor: 'pointer', fontSize: '0.85rem'
-                }}
-              >
-                Upcoming
-              </button>
-              <button 
-                onClick={() => setActiveTab('past')}
-                style={{ 
-                  padding: '0.5rem 1.2rem', borderRadius: '50px', border: 'none', 
-                  background: activeTab === 'past' ? 'var(--primary)' : 'transparent',
-                  color: activeTab === 'past' ? 'var(--on-primary)' : 'var(--on-surface-variant)',
-                  fontWeight: 700, cursor: 'pointer', fontSize: '0.85rem'
-                }}
-              >
-                Past
-              </button>
-            </div>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '1rem',
+              marginBottom: '1.25rem',
+              flexWrap: 'wrap',
+            }}
+          >
+            <h2 style={{ fontSize: 'var(--text-xl)', fontWeight: 'var(--fw-semibold)' }}>
+              Event Passes
+            </h2>
+            <Tabs
+              tabs={tabs}
+              activeKey={activeTab}
+              onChange={setActiveTab}
+              ariaLabel="Filter tickets"
+            />
           </div>
-          
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-            {(activeTab === 'upcoming' ? upcomingRegistrations : pastRegistrations).length === 0 ? (
-              <div className="glass" style={{ padding: '4rem 2rem', textAlign: 'center', borderRadius: '24px' }}>
-                <Ticket size={48} style={{ opacity: 0.15, marginBottom: '1.5rem', color: 'var(--on-surface)' }} />
-                <h3 style={{ fontSize: '1.35rem', marginBottom: '0.8rem', fontWeight: 900 }}>No Tickets Found</h3>
-                <p style={{ color: 'var(--on-surface-variant)', maxWidth: '400px', margin: '0 auto', fontSize: '0.95rem', lineHeight: '1.5' }}>You haven't registered for any events yet. Explore our events to find your next experience!</p>
-                <button onClick={() => navigate('/')} className="btn-primary" style={{ marginTop: '1.5rem', padding: '0.8rem 2.5rem', borderRadius: '12px', fontSize: '0.9rem' }}>DISCOVER EVENTS</button>
-              </div>
-            ) : (
-              (activeTab === 'upcoming' ? upcomingRegistrations : pastRegistrations).map(reg => (
-                <div key={reg.id} className="glass hover-card ticket-card-responsive">
+
+          {loading ? (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+              {[1, 2].map((n) => (
+                <Skeleton key={n} height="160px" borderRadius="14px" />
+              ))}
+            </div>
+          ) : visibleRegistrations.length === 0 ? (
+            <EmptyState
+              icon={<Ticket size={24} />}
+              title="No Tickets Found"
+              description="You haven't registered for any events in this category yet. Explore upcoming experiences on NeoEvent."
+              action={
+                <Button variant="primary" onClick={() => navigate('/')}>
+                  Discover Events
+                </Button>
+              }
+            />
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+              {visibleRegistrations.map((reg) => (
+                <article
+                  key={reg.id}
+                  className="ui-card ui-card--glass ui-card--interactive ticket-card-responsive"
+                  style={{ borderRadius: 'var(--radius-lg)' }}
+                >
                   <div className="ticket-card-banner">
-                    <img src={reg.event_banner || '/placeholder.jpg'} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                    <div style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', background: 'linear-gradient(to right, transparent, var(--bg-color))', opacity: 0.5 }}></div>
+                    {reg.event_banner ? (
+                      <img
+                        src={reg.event_banner}
+                        alt={reg.event_title}
+                        loading="lazy"
+                        decoding="async"
+                        style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                      />
+                    ) : (
+                      <div
+                        style={{
+                          width: '100%',
+                          height: '100%',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          background: 'linear-gradient(135deg, var(--surface-high), var(--surface-low))',
+                          color: 'var(--primary)',
+                        }}
+                        aria-hidden="true"
+                      >
+                        <Sparkles size={24} />
+                      </div>
+                    )}
                     {reg.is_event_active && (
-                      <div className="glass" style={{ position: 'absolute', bottom: '1rem', left: '1rem', padding: '0.4rem 0.8rem', background: 'var(--primary)', borderRadius: '50px', fontSize: '0.7rem', fontWeight: 900, color: 'var(--on-primary)' }}>LIVE SESSION</div>
+                      <div style={{ position: 'absolute', bottom: '0.75rem', left: '0.75rem' }}>
+                        <Badge variant="primary" size="sm" dot>
+                          LIVE SESSION
+                        </Badge>
+                      </div>
                     )}
                   </div>
-                  <div className="ticket-card-content">
-                     <div style={{ flex: 1 }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.6rem' }}>
-                           <ShieldCheck size={16} color="var(--primary)" />
-                           <span style={{ fontSize: '0.75rem', fontWeight: 800, color: 'var(--primary)', textTransform: 'uppercase', letterSpacing: '1px' }}>Verified Entry</span>
-                        </div>
-                        <h3 style={{ fontSize: '1.35rem', marginBottom: '0.8rem', fontWeight: 900, letterSpacing: '-0.3px', lineHeight: '1.25' }}>{reg.event_title}</h3>
-                        <div style={{ display: 'flex', gap: '1.25rem', color: 'var(--on-surface-variant)', fontSize: '0.85rem', fontWeight: 500, marginBottom: '1rem', flexWrap: 'wrap' }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}><Calendar size={16} color="var(--primary)" /> {formatDateRange(reg.event_start_date, reg.event_end_date)}</div>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}><MapPin size={16} color="var(--primary)" /> {reg.event_location}</div>
-                        </div>
-                        <div style={{ padding: '0.5rem 1rem', background: 'var(--surface-tint)', borderRadius: '10px', display: 'inline-block', border: '1px solid var(--glass-border)' }}>
-                          <span style={{ fontSize: '0.65rem', color: 'var(--on-surface-variant)', textTransform: 'uppercase', letterSpacing: '1px', display: 'block', marginBottom: '0.1rem', fontWeight: 800 }}>Receipt Code</span>
-                          <code style={{ fontSize: '1.1rem', fontWeight: 900, color: 'var(--primary)' }}>{reg.registration_code || 'N/A'}</code>
-                        </div>
-                     </div>
-                     <div style={{ display: 'flex', alignItems: 'center' }}>
-                        <button 
-                          onClick={() => handleTicketClick(reg)}
-                          className="btn-primary" 
-                          style={{ height: '48px', padding: '0 2rem', borderRadius: '12px', display: 'flex', alignItems: 'center', gap: '0.6rem', fontWeight: 850, fontSize: '0.85rem' }}
+
+                  <div className="ticket-card-content" style={{ alignItems: 'center', gap: '1rem' }}>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '0.35rem',
+                          fontSize: 'var(--text-xs)',
+                          fontWeight: 'var(--fw-semibold)',
+                          color: 'var(--primary)',
+                          textTransform: 'uppercase',
+                          letterSpacing: '0.06em',
+                          marginBottom: '0.35rem',
+                        }}
+                      >
+                        <ShieldCheck size={14} aria-hidden="true" />
+                        <span>Verified Entry</span>
+                      </div>
+                      <h3
+                        style={{
+                          fontSize: 'var(--text-lg)',
+                          fontWeight: 'var(--fw-semibold)',
+                          marginBottom: '0.5rem',
+                        }}
+                      >
+                        {reg.event_title}
+                      </h3>
+                      <div
+                        style={{
+                          display: 'flex',
+                          gap: '1rem',
+                          color: 'var(--on-surface-variant)',
+                          fontSize: 'var(--text-sm)',
+                          marginBottom: '0.75rem',
+                          flexWrap: 'wrap',
+                        }}
+                      >
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+                          <Calendar size={14} color="var(--primary)" aria-hidden="true" />
+                          {formatDateRange(reg.event_start_date, reg.event_end_date)}
+                        </span>
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+                          <MapPin size={14} color="var(--primary)" aria-hidden="true" />
+                          {reg.event_location || 'Online / TBA'}
+                        </span>
+                      </div>
+                      <div
+                        style={{
+                          padding: '0.35rem 0.7rem',
+                          background: 'var(--surface-tint)',
+                          borderRadius: 'var(--radius-sm)',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '0.5rem',
+                          border: '1px solid var(--border-subtle)',
+                        }}
+                      >
+                        <span style={{ fontSize: 'var(--text-xs)', color: 'var(--on-surface-muted)' }}>
+                          Code
+                        </span>
+                        <code
+                          style={{
+                            fontSize: 'var(--text-sm)',
+                            fontWeight: 'var(--fw-bold)',
+                            color: 'var(--primary)',
+                          }}
                         >
-                          OPEN HUB <ArrowRight size={16} strokeWidth={2.5} />
-                        </button>
-                     </div>
-                     {/* Decorative Ticket Notch */}
-                     <div className="ticket-notch ticket-notch-top"></div>
-                     <div className="ticket-notch ticket-notch-bottom"></div>
+                          {reg.registration_code || 'N/A'}
+                        </code>
+                      </div>
+                    </div>
+
+                    <Button
+                      variant="primary"
+                      size="md"
+                      rightIcon={<ArrowRight size={15} aria-hidden="true" />}
+                      onClick={() => navigate(`/event-console/${reg.id}`)}
+                    >
+                      Open Hub
+                    </Button>
                   </div>
-                </div>
-              ))
-            )}
-          </div>
+                </article>
+              ))}
+            </div>
+          )}
         </section>
 
-        <aside style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
-          <div className="glass" style={{ padding: '1.5rem', borderRadius: '24px', border: '1px solid var(--primary)', position: 'relative', overflow: 'hidden' }}>
-            <div style={{ position: 'absolute', top: '-60px', right: '-60px', width: '180px', height: '180px', background: 'var(--primary)', opacity: 0.1, borderRadius: '50%', filter: 'blur(50px)' }}></div>
-            <div style={{ position: 'relative', zIndex: 1 }}>
-              <div style={{ width: '48px', height: '48px', background: 'var(--accent-glow)', borderRadius: '14px', display: 'flex', justifyContent: 'center', alignItems: 'center', color: 'var(--primary)', marginBottom: '1.5rem', border: '1px solid var(--glass-border)' }}>
-                <Zap size={24} strokeWidth={2.5} />
-              </div>
-              <h3 style={{ fontSize: '1.25rem', marginBottom: '0.8rem', fontWeight: 900, letterSpacing: '-0.3px' }}>AI Biometrics</h3>
-              <p style={{ color: 'var(--on-surface-variant)', fontSize: '0.95rem', marginBottom: '2rem', lineHeight: '1.6', fontWeight: 500 }}>
-                Your unique biometric signature is actively monitoring galleries across all registered events for instant memory delivery.
-              </p>
-              <button 
-                onClick={() => navigate('/settings')}
-                className="btn-primary" 
-                style={{ width: '100%', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '0.6rem', padding: '0.8rem', borderRadius: '12px', fontWeight: 900, fontSize: '0.85rem' }}
-              >
-                IDENTITY SETTINGS <ArrowRight size={16} />
-              </button>
+        <aside style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+          <Card variant="elevated" padding="md">
+            <div
+              style={{
+                width: '38px',
+                height: '38px',
+                background: 'var(--primary-tint)',
+                borderRadius: 'var(--radius-sm)',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: 'var(--primary)',
+                marginBottom: '0.9rem',
+              }}
+              aria-hidden="true"
+            >
+              <Zap size={18} />
             </div>
-          </div>
-          
-          <div className="glass" style={{ padding: '1.5rem', borderRadius: '24px' }}>
-            <h4 style={{ marginBottom: '1.5rem', fontSize: '0.85rem', fontWeight: 900, color: 'var(--on-surface-variant)', textTransform: 'uppercase', letterSpacing: '2px', opacity: 0.6 }}>Network Stats</h4>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+            <h3 style={{ fontSize: 'var(--text-lg)', fontWeight: 'var(--fw-semibold)', marginBottom: '0.4rem' }}>
+              AI Biometrics
+            </h3>
+            <p
+              style={{
+                color: 'var(--on-surface-variant)',
+                fontSize: 'var(--text-sm)',
+                marginBottom: '1.15rem',
+                lineHeight: 1.55,
+              }}
+            >
+              Your biometric signature automatically maps your photos across registered events for
+              instant gallery delivery.
+            </p>
+            <Button
+              variant="primary"
+              fullWidth
+              rightIcon={<ArrowRight size={15} aria-hidden="true" />}
+              onClick={() => navigate('/settings')}
+            >
+              Identity Settings
+            </Button>
+          </Card>
+
+          <Card variant="flat" padding="md">
+            <h4
+              style={{
+                fontSize: 'var(--text-xs)',
+                fontWeight: 'var(--fw-semibold)',
+                color: 'var(--on-surface-muted)',
+                textTransform: 'uppercase',
+                letterSpacing: '0.08em',
+                marginBottom: '1rem',
+              }}
+            >
+              Summary
+            </h4>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem' }}>
-                   <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: 'var(--primary)', boxShadow: '0 0 8px var(--primary)' }}></div>
-                   <span style={{ color: 'var(--on-surface-variant)', fontWeight: 700, fontSize: '0.95rem' }}>Identified Photos</span>
-                </div>
-                <span style={{ fontWeight: 900, fontSize: '1.35rem', color: 'var(--on-surface)' }}>{photoCount}</span>
+                <span style={{ color: 'var(--on-surface-variant)', fontSize: 'var(--text-sm)' }}>
+                  Identified Photos
+                </span>
+                <span style={{ fontWeight: 'var(--fw-bold)', fontSize: 'var(--text-lg)' }}>
+                  {photoCount}
+                </span>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem' }}>
-                   <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: 'var(--primary)', boxShadow: '0 0 8px var(--primary)' }}></div>
-                   <span style={{ color: 'var(--on-surface-variant)', fontWeight: 700, fontSize: '0.95rem' }}>Upcoming Events</span>
-                </div>
-                <span style={{ fontWeight: 900, fontSize: '1.35rem', color: 'var(--on-surface)' }}>{upcomingRegistrations.length}</span>
+                <span style={{ color: 'var(--on-surface-variant)', fontSize: 'var(--text-sm)' }}>
+                  Upcoming Events
+                </span>
+                <span style={{ fontWeight: 'var(--fw-bold)', fontSize: 'var(--text-lg)' }}>
+                  {upcomingRegistrations.length}
+                </span>
               </div>
             </div>
-          </div>
+          </Card>
         </aside>
       </div>
     </div>
