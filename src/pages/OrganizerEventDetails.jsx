@@ -13,10 +13,14 @@ import {
   Send,
   Edit,
   AlertCircle,
+  Globe,
+  Lock,
+  Link2,
+  RefreshCw,
 } from 'lucide-react';
 import api from '../api/axios';
 import { formatCurrency } from '../utils/currency';
-import { Card, Badge, Tabs, Skeleton, EmptyState, Button } from '../components/ui';
+import { Card, Badge, Tabs, Skeleton, EmptyState, Button, ConfirmDialog, useToast } from '../components/ui';
 import { ParticipantsTab } from './organizer/ParticipantsTab';
 import { EditEventTab } from './organizer/EditEventTab';
 import { PromoCodesTab } from './organizer/PromoCodesTab';
@@ -26,11 +30,14 @@ import { BroadcastsTab } from './organizer/BroadcastsTab';
 
 const OrganizerEventDetails = () => {
   const { eventId } = useParams();
+  const toast = useToast();
   const [event, setEvent] = useState(null);
   const [registrations, setRegistrations] = useState([]);
   const [loading, setLoading] = useState(true);
   const [regsLoading, setRegsLoading] = useState(false);
   const [activeTab, setActiveTab] = useState('participants');
+  const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
+  const [resettingLink, setResettingLink] = useState(false);
 
   const fetchEventData = useCallback(async () => {
     try {
@@ -117,6 +124,39 @@ const OrganizerEventDetails = () => {
     );
   }
 
+  const handleCopyShareLink = () => {
+    if (!event) return;
+    const url =
+      event.is_public === false && event.share_token
+        ? `${window.location.origin}/register/${event.id}?invite=${event.share_token}`
+        : `${window.location.origin}/register/${event.id}`;
+    navigator.clipboard?.writeText(url);
+    toast.success(
+      event.is_public === false
+        ? 'Private invite link copied to clipboard.'
+        : 'Public event link copied to clipboard.'
+    );
+  };
+
+  const handleRegenerateShareLink = async () => {
+    setResettingLink(true);
+    try {
+      const res = await api.post(`/events/${eventId}/regenerate-share-link/`);
+      const newToken = res.data?.share_token;
+      if (newToken) {
+        setEvent((prev) => ({ ...prev, share_token: newToken }));
+        const newUrl = `${window.location.origin}/register/${event.id}?invite=${newToken}`;
+        navigator.clipboard?.writeText(newUrl);
+      }
+      toast.success('Invite link reset. Previous links are now invalid, and the new link is copied.');
+    } catch (err) {
+      toast.error(err.response?.data?.detail || 'Failed to reset invite link.');
+    } finally {
+      setResettingLink(false);
+      setResetConfirmOpen(false);
+    }
+  };
+
   return (
     <div className="responsive-page-pad">
       <div style={{ marginBottom: '1rem' }}>
@@ -146,10 +186,21 @@ const OrganizerEventDetails = () => {
         }}
       >
         <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', flexWrap: 'wrap' }}>
             <h1 style={{ fontSize: 'var(--text-2xl)', fontWeight: 700 }}>{event.title}</h1>
             <Badge variant="primary" size="sm">
               {event.status}
+            </Badge>
+            <Badge variant={event.is_public === false ? 'warning' : 'success'} size="sm">
+              {event.is_public === false ? (
+                <>
+                  <Lock size={11} /> Private
+                </>
+              ) : (
+                <>
+                  <Globe size={11} /> Public
+                </>
+              )}
             </Badge>
           </div>
           <div
@@ -175,6 +226,27 @@ const OrganizerEventDetails = () => {
               </span>
             )}
           </div>
+        </div>
+
+        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+          <Button
+            variant="secondary"
+            size="sm"
+            leftIcon={<Link2 size={14} />}
+            onClick={handleCopyShareLink}
+          >
+            {event.is_public === false ? 'Copy Invite Link' : 'Copy Share Link'}
+          </Button>
+          {event.is_public === false && (
+            <Button
+              variant="ghost"
+              size="sm"
+              leftIcon={<RefreshCw size={14} />}
+              onClick={() => setResetConfirmOpen(true)}
+            >
+              Reset Link
+            </Button>
+          )}
         </div>
       </header>
 
@@ -259,6 +331,17 @@ const OrganizerEventDetails = () => {
       {activeTab === 'edit' && (
         <EditEventTab eventId={eventId} event={event} onRefreshEvent={fetchEventData} />
       )}
+
+      <ConfirmDialog
+        open={resetConfirmOpen}
+        onClose={() => setResetConfirmOpen(false)}
+        onConfirm={handleRegenerateShareLink}
+        title="Reset Private Invite Link"
+        description="This will immediately invalidate the current invite link. Guests who haven't registered yet will need the new link."
+        confirmLabel="Reset Link"
+        variant="danger"
+        loading={resettingLink}
+      />
     </div>
   );
 };

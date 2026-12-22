@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useContext } from 'react';
+import { Link } from 'react-router-dom';
 import { vendorService } from '../api/vendor';
 import { FolderPlus, Image as ImageIcon, Video, CalendarPlus, Loader2, Plus, UploadCloud, ArrowLeft } from 'lucide-react';
 import { AuthContext } from '../context/AuthContext';
@@ -348,10 +349,21 @@ const VendorDashboard = () => {
             
             {isMediaVendor && (
               <div style={{ marginTop: '40px' }}>
-                <h3 style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '15px' }}>
-                  <UploadCloud size={24} color="var(--primary)" /> 
-                  Upload Event Media
-                </h3>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap', marginBottom: '15px' }}>
+                  <h3 style={{ display: 'flex', alignItems: 'center', gap: '10px', margin: 0 }}>
+                    <UploadCloud size={24} color="var(--primary)" /> 
+                    Upload Event Media
+                  </h3>
+                  {selectedAssignment.event && (
+                    <Link
+                      to={`/upload/${selectedAssignment.event}`}
+                      className="ui-btn ui-btn--primary ui-btn--sm"
+                      style={{ textDecoration: 'none' }}
+                    >
+                      <UploadCloud size={15} /> Bulk Upload (Fast S3)
+                    </Link>
+                  )}
+                </div>
                 <div style={{ padding: '20px', background: 'rgba(0,0,0,0.2)', borderRadius: '16px' }}>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
                     <input 

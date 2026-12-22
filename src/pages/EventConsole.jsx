@@ -15,6 +15,7 @@ const EventConsole = () => {
   const [activeTab, setActiveTab] = useState('overview');
   const [galleryCategory, setGalleryCategory] = useState('personal');
   const [selectedPhotos, setSelectedPhotos] = useState(new Set());
+  const [togglingConsent, setTogglingConsent] = useState(false);
   
   // Transfer state
   const [transferModalOpen, setTransferModalOpen] = useState(false);
@@ -86,6 +87,27 @@ const EventConsole = () => {
       setSelectedPhotos(new Set());
     } else {
       setSelectedPhotos(new Set(photos.map(p => p.id)));
+    }
+  };
+
+  const handleToggleAIConsent = async () => {
+    if (!registration) return;
+    setTogglingConsent(true);
+    try {
+      const nextConsent = !registration.ai_consent;
+      const res = await api.patch(`/attendee/registrations/${regId}/ai-consent/`, {
+        ai_consent: nextConsent,
+      });
+      setRegistration((prev) => ({ ...prev, ai_consent: res.data.ai_consent }));
+      toast.success(res.data.message || `AI photo matching ${nextConsent ? 'enabled' : 'disabled'}.`);
+      // Refresh gallery list
+      const photoRes = await api.get(`/photos/gallery/?event_id=${registration.event_id}&category=${galleryCategory}`);
+      const photoList = photoRes.data?.results || photoRes.data;
+      setPhotos(Array.isArray(photoList) ? photoList : []);
+    } catch (err) {
+      toast.error(err.response?.data?.detail || 'Failed to update AI photo matching preference.');
+    } finally {
+      setTogglingConsent(false);
     }
   };
 
@@ -315,43 +337,59 @@ const EventConsole = () => {
 
           {activeTab === 'gallery' && (
             <div>
-              <div className="responsive-row" style={{ justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem', gap: '1rem' }}>
+              <div className="responsive-row" style={{ justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem', gap: '1rem', flexWrap: 'wrap' }}>
                 <h3 style={{ fontSize: '1.35rem', display: 'flex', alignItems: 'center', gap: '0.6rem', fontWeight: 900 }}>
                   Captured <span style={{ color: 'var(--primary)' }}>Moments</span>
                 </h3>
-                <div className="glass" style={{ display: 'flex', padding: '0.3rem', borderRadius: '50px' }}>
-                  <button 
-                    onClick={() => setGalleryCategory('personal')}
-                    style={{ 
-                      padding: '0.5rem 1rem', 
-                      borderRadius: '50px', 
-                      border: 'none', 
-                      background: galleryCategory === 'personal' ? 'var(--primary)' : 'transparent',
-                      color: galleryCategory === 'personal' ? 'var(--on-primary)' : 'var(--on-surface-variant)',
-                      fontWeight: 700,
-                      cursor: 'pointer',
-                      fontSize: '0.8rem'
-                    }}
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={Boolean(registration.ai_consent)}
+                    disabled={togglingConsent}
+                    onClick={handleToggleAIConsent}
+                    className="ui-btn ui-btn--secondary ui-btn--sm"
+                    title="Allow AI facial recognition to find your photos from this event"
                   >
-                    Personalized (AI)
+                    <span>AI Photo Matching:</span>
+                    <strong style={{ color: registration.ai_consent ? 'var(--success, #22c55e)' : 'var(--on-surface-muted)' }}>
+                      {togglingConsent ? '...' : registration.ai_consent ? 'ON' : 'OFF'}
+                    </strong>
                   </button>
-                  {registration.is_public_gallery_enabled && (
+                  <div className="glass" style={{ display: 'flex', padding: '0.3rem', borderRadius: '50px' }}>
                     <button 
-                      onClick={() => setGalleryCategory('public')}
+                      onClick={() => setGalleryCategory('personal')}
                       style={{ 
                         padding: '0.5rem 1rem', 
                         borderRadius: '50px', 
                         border: 'none', 
-                        background: galleryCategory === 'public' ? 'var(--primary)' : 'transparent',
-                        color: galleryCategory === 'public' ? 'var(--on-primary)' : 'var(--on-surface-variant)',
+                        background: galleryCategory === 'personal' ? 'var(--primary)' : 'transparent',
+                        color: galleryCategory === 'personal' ? 'var(--on-primary)' : 'var(--on-surface-variant)',
                         fontWeight: 700,
                         cursor: 'pointer',
                         fontSize: '0.8rem'
                       }}
                     >
-                      Public Highlights
+                      Personalized (AI)
                     </button>
-                  )}
+                    {registration.is_public_gallery_enabled && (
+                      <button 
+                        onClick={() => setGalleryCategory('public')}
+                        style={{ 
+                          padding: '0.5rem 1rem', 
+                          borderRadius: '50px', 
+                          border: 'none', 
+                          background: galleryCategory === 'public' ? 'var(--primary)' : 'transparent',
+                          color: galleryCategory === 'public' ? 'var(--on-primary)' : 'var(--on-surface-variant)',
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                          fontSize: '0.8rem'
+                        }}
+                      >
+                        Public Highlights
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
 

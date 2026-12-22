@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { Camera, Mail, Plus, Download, Image as ImageIcon, Filter } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Camera, Mail, Plus, Download, Image as ImageIcon, Filter, UploadCloud } from 'lucide-react';
 import api from '../../api/axios';
 import {
   Card,
@@ -212,6 +213,14 @@ export const GalleryTab = ({ eventId, event, onEventChange, onRefreshEvent }) =>
           >
             Upload
           </Button>
+
+          <Link
+            to={`/upload/${eventId}`}
+            className="ui-btn ui-btn--secondary ui-btn--sm"
+            style={{ textDecoration: 'none' }}
+          >
+            <UploadCloud size={14} aria-hidden="true" /> Bulk Upload
+          </Link>
 
           <button
             type="button"

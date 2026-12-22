@@ -1,14 +1,27 @@
-import React, { useState, useContext, useEffect } from 'react';
-import { User, Mail, Camera, Save, Loader2, ShieldCheck, Fingerprint, Lock, CheckCircle2, AlertCircle, Building2, Globe, FileText, Briefcase, MapPin, DollarSign, Clock as ClockIcon, Phone } from 'lucide-react';
+import React, { useState, useContext, useEffect, useCallback } from 'react';
+import { User, Mail, Camera, Save, Loader2, ShieldCheck, Fingerprint, Lock, CheckCircle2, AlertCircle, Building2, Globe, FileText, Briefcase, MapPin, DollarSign, Clock as ClockIcon, Phone, RefreshCw, Trash2 } from 'lucide-react';
 import api from '../api/axios';
 import { AuthContext } from '../context/AuthContext';
+import { Badge, Button, ConfirmDialog, useToast } from '../components/ui';
 import './ProfileSettings.css';
+
+const BIOMETRIC_STATUS_META = {
+  READY: { label: 'Active', variant: 'success' },
+  PROCESSING: { label: 'Processing', variant: 'warning' },
+  NO_FACE: { label: 'No Face Detected', variant: 'danger' },
+  FAILED: { label: 'Processing Failed', variant: 'danger' },
+  NOT_SET: { label: 'Not Set', variant: 'neutral' },
+};
 
 const ProfileSettings = () => {
   const { user: authUser, setUser: setAuthUser } = useContext(AuthContext);
+  const toast = useToast();
   const [user, setUser] = useState(authUser);
-  const [loading, setLoading] = useState(false);
   const [updating, setUpdating] = useState(false);
+  const [savingBiometric, setSavingBiometric] = useState(false);
+  const [deletingBiometric, setDeletingBiometric] = useState(false);
+  const [refreshingBiometric, setRefreshingBiometric] = useState(false);
+  const [deleteBiometricOpen, setDeleteBiometricOpen] = useState(false);
   const [message, setMessage] = useState('');
   const [isError, setIsError] = useState(false);
   
@@ -58,6 +71,90 @@ const ProfileSettings = () => {
 
   const [profileImage, setProfileImage] = useState(null);
   const [referenceImage, setReferenceImage] = useState(null);
+
+  const syncBiometricProfile = useCallback(async (silent = true) => {
+    if (!silent) setRefreshingBiometric(true);
+    try {
+      const res = await api.get('profile/');
+      const data = res.data || {};
+      setUser((prev) => {
+        const merged = {
+          ...(prev || {}),
+          reference_image: data.reference_image ?? null,
+          biometric_status: data.biometric_status || 'NOT_SET',
+          biometric_status_message: data.biometric_status_message || '',
+        };
+        localStorage.setItem('user', JSON.stringify(merged));
+        setAuthUser(merged);
+        return merged;
+      });
+    } catch (err) {
+      if (!silent) {
+        console.error('Failed to refresh biometric status', err);
+        toast.error('Could not refresh biometric status.');
+      }
+    } finally {
+      if (!silent) setRefreshingBiometric(false);
+    }
+  }, [setAuthUser, toast]);
+
+  useEffect(() => {
+    syncBiometricProfile(true);
+  }, [syncBiometricProfile]);
+
+  const handleSaveReferencePhoto = async () => {
+    if (!referenceImage) return;
+    setSavingBiometric(true);
+    try {
+      const data = new FormData();
+      data.append('reference_image', referenceImage);
+      const response = await api.patch('profile/', data, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      const updated = response.data || {};
+      const nextUser = {
+        ...user,
+        reference_image: updated.reference_image ?? user?.reference_image,
+        biometric_status: updated.biometric_status || 'PROCESSING',
+        biometric_status_message:
+          updated.biometric_status_message || 'Analyzing your reference photo...',
+      };
+      localStorage.setItem('user', JSON.stringify(nextUser));
+      setUser(nextUser);
+      setAuthUser(nextUser);
+      setReferenceImage(null);
+      toast.success('Reference photo uploaded. AI face indexing is now processing.');
+    } catch (err) {
+      console.error('Failed to upload reference photo', err);
+      toast.error(err.response?.data?.detail || 'Failed to upload reference photo.');
+    } finally {
+      setSavingBiometric(false);
+    }
+  };
+
+  const handleDeleteBiometricData = async () => {
+    setDeletingBiometric(true);
+    try {
+      await api.delete('profile/biometrics/');
+      const nextUser = {
+        ...user,
+        reference_image: null,
+        biometric_status: 'NOT_SET',
+        biometric_status_message: '',
+      };
+      localStorage.setItem('user', JSON.stringify(nextUser));
+      setUser(nextUser);
+      setAuthUser(nextUser);
+      setReferenceImage(null);
+      setDeleteBiometricOpen(false);
+      toast.success('Your biometric profile and AI-matched photo links have been deleted.');
+    } catch (err) {
+      console.error('Failed to delete biometric data', err);
+      toast.error(err.response?.data?.detail || 'Failed to delete biometric data.');
+    } finally {
+      setDeletingBiometric(false);
+    }
+  };
 
   const handleUpdate = async (e) => {
     e.preventDefault();
@@ -425,53 +522,146 @@ const ProfileSettings = () => {
             </div>
           </section>
 
-          {user?.role === 'ATTENDEE' && (
           <aside style={{ display: 'flex', flexDirection: 'column', gap: '3rem' }}>
-            <div className="glass" style={{ padding: '3.5rem', borderRadius: '40px', border: '1px solid var(--primary)', position: 'relative', overflow: 'hidden' }}>
+            <div className="glass" style={{ padding: '2.5rem', borderRadius: '32px', border: '1px solid var(--primary)', position: 'relative', overflow: 'hidden' }}>
               <div style={{ position: 'absolute', top: '-60px', right: '-60px', width: '180px', height: '180px', background: 'var(--primary)', opacity: 0.1, borderRadius: '50%', filter: 'blur(50px)' }}></div>
               
               <div style={{ position: 'relative', zIndex: 1 }}>
-                 <div style={{ display: 'flex', alignItems: 'center', gap: '1.2rem', marginBottom: '3rem' }}>
-                    <div style={{ width: '56px', height: '56px', borderRadius: '16px', background: 'var(--accent-glow)', display: 'flex', justifyContent: 'center', alignItems: 'center', color: 'var(--primary)', border: '1px solid var(--glass-border)' }}>
-                       <Fingerprint size={28} strokeWidth={2.5} />
+                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', marginBottom: '1.5rem', flexWrap: 'wrap' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+                      <div style={{ width: '48px', height: '48px', borderRadius: '14px', background: 'var(--accent-glow)', display: 'flex', justifyContent: 'center', alignItems: 'center', color: 'var(--primary)', border: '1px solid var(--glass-border)' }}>
+                         <Fingerprint size={24} strokeWidth={2.5} />
+                      </div>
+                      <h3 style={{ fontSize: '1.45rem', fontWeight: 800, letterSpacing: '-0.3px', margin: 0 }}>Biometric Vault</h3>
                     </div>
-                    <h3 style={{ fontSize: '1.8rem', fontWeight: 900, letterSpacing: '-0.5px' }}>Biometric Vault</h3>
+                    {(() => {
+                      const statusKey = user?.biometric_status || (user?.reference_image ? 'PROCESSING' : 'NOT_SET');
+                      const meta = BIOMETRIC_STATUS_META[statusKey] || BIOMETRIC_STATUS_META.NOT_SET;
+                      return (
+                        <Badge variant={meta.variant} size="sm">
+                          {meta.label}
+                        </Badge>
+                      );
+                    })()}
                  </div>
                  
-                 <p style={{ color: 'var(--on-surface-variant)', fontSize: '1.1rem', lineHeight: '1.8', marginBottom: '3.5rem', fontWeight: 500 }}>
-                    Upload your master reference image. This biometric data is used by our global AI network to curate your personal memories.
+                 <p style={{ color: 'var(--on-surface-variant)', fontSize: '0.95rem', lineHeight: '1.65', marginBottom: '1.25rem', fontWeight: 500 }}>
+                    Upload a clear, front-facing selfie to automatically find and collect photos of you across events where you enable AI Photo Matching.
                  </p>
 
-                 <div style={{ marginBottom: '3.5rem' }}>
-                    <div onClick={() => document.getElementById('ref-img').click()} style={{ width: '100%', height: '320px', borderRadius: '32px', background: 'var(--bg-color)', border: '2px dashed var(--primary)', overflow: 'hidden', display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', gap: '1.5rem', position: 'relative', cursor: 'pointer' }}>
+                 {user?.biometric_status_message && (
+                   <div
+                     style={{
+                       padding: '0.75rem 1rem',
+                       borderRadius: '12px',
+                       marginBottom: '1.25rem',
+                       fontSize: '0.85rem',
+                       lineHeight: 1.5,
+                       background:
+                         user.biometric_status === 'NO_FACE' || user.biometric_status === 'FAILED'
+                           ? 'rgba(239, 68, 68, 0.12)'
+                           : user.biometric_status === 'READY'
+                           ? 'rgba(34, 197, 94, 0.1)'
+                           : 'rgba(255, 177, 115, 0.1)',
+                       border: `1px solid ${
+                         user.biometric_status === 'NO_FACE' || user.biometric_status === 'FAILED'
+                           ? 'rgba(239, 68, 68, 0.35)'
+                           : user.biometric_status === 'READY'
+                           ? 'rgba(34, 197, 94, 0.35)'
+                           : 'rgba(255, 177, 115, 0.35)'
+                       }`,
+                       color: 'var(--on-surface)',
+                       display: 'flex',
+                       alignItems: 'center',
+                       justifyContent: 'space-between',
+                       gap: '0.75rem',
+                     }}
+                   >
+                     <span>{user.biometric_status_message}</span>
+                     {user.biometric_status === 'PROCESSING' && (
+                       <Button
+                         type="button"
+                         variant="ghost"
+                         size="sm"
+                         loading={refreshingBiometric}
+                         leftIcon={<RefreshCw size={13} />}
+                         onClick={() => syncBiometricProfile(false)}
+                       >
+                         Refresh
+                       </Button>
+                     )}
+                   </div>
+                 )}
+
+                 <div style={{ marginBottom: '1.5rem' }}>
+                    <div onClick={() => document.getElementById('ref-img').click()} style={{ width: '100%', height: '260px', borderRadius: '24px', background: 'var(--bg-color)', border: '2px dashed var(--primary)', overflow: 'hidden', display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', gap: '1rem', position: 'relative', cursor: 'pointer' }}>
                       {referenceImage ? (
                         <>
-                          <CheckCircle2 size={56} color="#22c55e" />
-                          <span style={{ fontSize: '1rem', fontWeight: 900, color: '#22c55e' }}>NEW PHOTO STAGED</span>
-                          <span style={{ fontSize: '0.85rem', color: 'var(--on-surface-variant)' }}>{referenceImage.name}</span>
+                          <CheckCircle2 size={48} color="#22c55e" />
+                          <span style={{ fontSize: '0.95rem', fontWeight: 800, color: '#22c55e' }}>NEW PHOTO READY TO SAVE</span>
+                          <span style={{ fontSize: '0.8rem', color: 'var(--on-surface-variant)' }}>{referenceImage.name}</span>
                         </>
                       ) : user?.reference_image ? (
-                        <img src={user.reference_image} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                        <img src={user.reference_image} alt="Biometric reference" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                       ) : (
                         <>
-                          <ShieldCheck size={56} style={{ opacity: 0.2, color: 'var(--on-surface)' }} />
-                          <span style={{ fontSize: '1rem', fontWeight: 800, color: 'var(--on-surface-variant)', opacity: 0.6 }}>NO REFERENCE PHOTO</span>
+                          <ShieldCheck size={48} style={{ opacity: 0.25, color: 'var(--on-surface)' }} />
+                          <span style={{ fontSize: '0.9rem', fontWeight: 700, color: 'var(--on-surface-variant)', opacity: 0.75 }}>NO REFERENCE PHOTO</span>
                         </>
                       )}
-                      <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(0,0,0,0.5), transparent)', opacity: 0.4 }}></div>
-                      <input type="file" hidden id="ref-img" onChange={(e) => setReferenceImage(e.target.files[0])} />
+                      <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(0,0,0,0.45), transparent)', opacity: 0.35, pointerEvents: 'none' }}></div>
+                      <input type="file" accept="image/*" hidden id="ref-img" onChange={(e) => setReferenceImage(e.target.files?.[0] || null)} />
                     </div>
-                    <label htmlFor="ref-img" style={{ display: 'block', marginTop: '1.5rem' }}>
-                      <div className="glass" style={{ padding: '1.2rem', borderRadius: '18px', textAlign: 'center', fontWeight: 900, cursor: 'pointer', background: 'var(--accent-glow)', color: 'var(--on-surface)', border: '1px solid var(--primary)', fontSize: '0.95rem' }}>
-                        {referenceImage ? 'CHANGE STAGED PHOTO' : 'UPLOAD REFERENCE PHOTO'}
-                      </div>
-                    </label>
+
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', marginTop: '1rem' }}>
+                      <label htmlFor="ref-img" style={{ display: 'block', margin: 0 }}>
+                        <div className="glass" style={{ padding: '0.9rem 1rem', borderRadius: '14px', textAlign: 'center', fontWeight: 700, cursor: 'pointer', background: 'var(--accent-glow)', color: 'var(--on-surface)', border: '1px solid var(--primary)', fontSize: '0.9rem' }}>
+                          {referenceImage ? 'Choose Different Photo' : (user?.reference_image ? 'Replace Reference Photo' : 'Select Reference Photo')}
+                        </div>
+                      </label>
+
+                      {referenceImage && (
+                        <Button
+                          type="button"
+                          variant="primary"
+                          loading={savingBiometric}
+                          leftIcon={<Save size={16} />}
+                          onClick={handleSaveReferencePhoto}
+                          style={{ width: '100%' }}
+                        >
+                          {savingBiometric ? 'Uploading & Indexing...' : 'Save Reference Photo'}
+                        </Button>
+                      )}
+
+                      {(user?.reference_image || (user?.biometric_status && user.biometric_status !== 'NOT_SET')) && (
+                        <Button
+                          type="button"
+                          variant="danger"
+                          size="sm"
+                          leftIcon={<Trash2 size={14} />}
+                          onClick={() => setDeleteBiometricOpen(true)}
+                          style={{ width: '100%', marginTop: '0.25rem' }}
+                        >
+                          Delete Biometric Data
+                        </Button>
+                      )}
+                    </div>
                  </div>
               </div>
             </div>
           </aside>
-          )}
       </div>
+
+      <ConfirmDialog
+        open={deleteBiometricOpen}
+        onClose={() => setDeleteBiometricOpen(false)}
+        onConfirm={handleDeleteBiometricData}
+        title="Delete Biometric Data"
+        description="This permanently deletes your reference selfie, removes your facial recognition embedding, disables AI Photo Matching across your registrations, and clears AI-matched photo links. You can always opt back in later."
+        confirmLabel="Delete Biometric Data"
+        variant="danger"
+        loading={deletingBiometric}
+      />
     </div>
   );
 };

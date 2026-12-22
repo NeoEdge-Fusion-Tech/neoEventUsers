@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
-import { User, Mail, Shield, Camera, Calendar, MapPin, Loader2, CheckCircle, Ticket, Users, Plus, Trash2, ArrowLeft } from 'lucide-react';
+import { useParams, useNavigate, Link, useSearchParams } from 'react-router-dom';
+import { User, Mail, Shield, Camera, Calendar, MapPin, Loader2, CheckCircle, Ticket, Users, Plus, Trash2, ArrowLeft, Lock } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import api from '../api/axios';
 import paymentService from '../api/payment';
+import { EmptyState, Button } from '../components/ui';
 
 const getCurrencySymbol = (code) => {
   switch (code) {
@@ -17,6 +18,8 @@ const getCurrencySymbol = (code) => {
 
 const Registration = () => {
   const { eventId } = useParams();
+  const [searchParams] = useSearchParams();
+  const inviteToken = searchParams.get('invite') || '';
   const navigate = useNavigate();
   
   const [event, setEvent] = useState(null);
@@ -54,14 +57,15 @@ const Registration = () => {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const eventRes = await api.get(`/events/${eventId}/`);
+        const params = inviteToken ? { invite: inviteToken } : {};
+        const eventRes = await api.get(`/events/${eventId}/`, { params });
         const eventData = eventRes.data;
         setEvent(eventData);
 
         let tickets = [];
         try {
           const resolvedId = eventData.id || eventId;
-          const ticketsRes = await api.get(`/tickets/events/${resolvedId}/tickets/`);
+          const ticketsRes = await api.get(`/tickets/events/${resolvedId}/tickets/`, { params });
           tickets = ticketsRes.data.results || ticketsRes.data || [];
         } catch (ticketErr) {
           console.warn('Using nested ticket types fallback:', ticketErr);
@@ -82,7 +86,7 @@ const Registration = () => {
       }
     };
     fetchData();
-  }, [eventId]);
+  }, [eventId, inviteToken]);
 
   const handleAddMember = () => {
     setGroupMembers([...groupMembers, { first_name: '', last_name: '', email: '', phone_number: '', reference_image: null }]);
@@ -116,6 +120,9 @@ const Registration = () => {
     form.append('ai_consent', aiConsent ? 'true' : 'false');
     if (promoCode) {
       form.append('promo_code', promoCode);
+    }
+    if (inviteToken) {
+      form.append('invite_token', inviteToken);
     }
 
     if (purchaseType === 'group') {
@@ -182,7 +189,22 @@ const Registration = () => {
   };
 
   if (loading) return <div style={{ display: 'flex', justifyContent: 'center', padding: '10rem' }}><Loader2 className="animate-spin" size={48} color="var(--primary)" /></div>;
-  if (!event) return <div style={{ textAlign: 'center', padding: '10rem' }}>Event not found.</div>;
+  if (!event) {
+    return (
+      <div className="responsive-page-pad" style={{ maxWidth: '540px', margin: '4rem auto' }}>
+        <EmptyState
+          icon={<Lock size={24} />}
+          title="Event unavailable"
+          description="This event either does not exist, or it is a private event requiring a valid invite link from the organizer."
+          action={
+            <Button variant="primary" onClick={() => navigate('/')}>
+              Browse Public Events
+            </Button>
+          }
+        />
+      </div>
+    );
+  }
 
   if (success) {
     return (
