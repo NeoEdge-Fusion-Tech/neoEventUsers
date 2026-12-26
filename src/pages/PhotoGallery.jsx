@@ -96,7 +96,8 @@ const PhotoGallery = () => {
     }
   };
 
-  const getPhotoUrl = (photo) => photo.media_file || photo.raw_media_file || photo.thumbnail_url || '';
+  const getPhotoUrl = (photo) =>
+    photo.raw_media_file_url || photo.media_file_url || photo.thumbnail_url || photo.media_file || photo.raw_media_file || '';
 
   const activePhoto = lightboxIndex !== null ? photos[lightboxIndex] : null;
 

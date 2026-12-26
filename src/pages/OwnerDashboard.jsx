@@ -4,11 +4,12 @@ import { getNames } from 'country-list';
 import { eventService } from '../api/event';
 import { vendorService } from '../api/vendor';
 import { uploadEventBannerAssets } from '../utils/eventAssetUpload';
-import { useToast } from '../components/ui';
 import { 
   Loader2, Plus, Users, Trash2, Calendar, MapPin, Ticket, 
-  Image as ImageIcon, Video, Clock, Eye, ShieldCheck, Info, X, Copy 
+  Image as ImageIcon, Video, Clock, Eye, ShieldCheck, Info, X, Copy,
+  Globe, Lock, Link2
 } from 'lucide-react';
+import { Badge, useToast } from '../components/ui';
 
 const OwnerDashboard = () => {
   const toast = useToast();
@@ -286,6 +287,34 @@ const OwnerDashboard = () => {
                     </select>
                     <input placeholder="State / County" value={newEvent.state_or_county} onChange={e => setNewEvent({...newEvent, state_or_county: e.target.value})} required style={styles.input} />
                   </div>
+
+                  {/* Event Visibility Toggle */}
+                  <div style={{ marginTop: '0.5rem', padding: '0.9rem 1rem', borderRadius: 'var(--radius-md)', background: 'var(--surface)', border: '1px solid var(--border-subtle)' }}>
+                    <div style={{ fontSize: 'var(--text-xs)', fontWeight: 600, color: 'var(--on-surface-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '0.55rem' }}>
+                      Event Visibility
+                    </div>
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
+                      <button
+                        type="button"
+                        onClick={() => setNewEvent({ ...newEvent, is_public: true })}
+                        className={`ui-btn ui-btn--sm ${newEvent.is_public ? 'ui-btn--primary' : 'ui-btn--secondary'}`}
+                      >
+                        <Globe size={14} /> Public
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setNewEvent({ ...newEvent, is_public: false })}
+                        className={`ui-btn ui-btn--sm ${!newEvent.is_public ? 'ui-btn--primary' : 'ui-btn--secondary'}`}
+                      >
+                        <Lock size={14} /> Private
+                      </button>
+                    </div>
+                    <p style={{ fontSize: 'var(--text-xs)', color: 'var(--on-surface-variant)', marginTop: '0.5rem', lineHeight: 1.45 }}>
+                      {newEvent.is_public
+                        ? 'Listed globally in NeoEvent discovery and search.'
+                        : 'Hidden from public listings. Only guests with your direct invite link can view and register.'}
+                    </p>
+                  </div>
                 </div>
 
                 {/* Scheduling and Capacity */}
@@ -548,7 +577,12 @@ const OwnerDashboard = () => {
             </div>
             
             <div style={styles.itemContent}>
-              <h3 style={{ fontSize: '1.35rem', fontWeight: 900, marginBottom: '0.8rem' }}>{ev.title}</h3>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.5rem', marginBottom: '0.6rem' }}>
+                <h3 style={{ fontSize: 'var(--text-lg)', fontWeight: 700, margin: 0 }}>{ev.title}</h3>
+                <Badge variant={ev.is_public === false ? 'warning' : 'success'} size="sm">
+                  {ev.is_public === false ? <><Lock size={11} /> Private</> : <><Globe size={11} /> Public</>}
+                </Badge>
+              </div>
               
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', marginBottom: '1.5rem', fontSize: '0.9rem', color: 'var(--on-surface-variant)' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
@@ -562,10 +596,34 @@ const OwnerDashboard = () => {
                 </div>
               </div>
 
-              <div style={{ display: 'flex', gap: '1rem', marginTop: 'auto' }}>
+              <div style={{ display: 'flex', gap: '0.6rem', marginTop: 'auto' }}>
                 <Link to={`/organizer/event/${ev.id}`} className="btn-primary" style={{ ...styles.actionBtn, flex: 1, textDecoration: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}>
-                  <Eye size={18} /> Manage Event
+                  <Eye size={16} /> Manage
                 </Link>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const shareUrl = ev.is_public === false && ev.share_token
+                      ? `${window.location.origin}/register/${ev.id}?invite=${ev.share_token}`
+                      : `${window.location.origin}/register/${ev.id}`;
+                    navigator.clipboard?.writeText(shareUrl);
+                    toast.success(ev.is_public === false ? 'Private invite link copied!' : 'Event share link copied!');
+                  }}
+                  style={{
+                    ...styles.actionBtn,
+                    flex: 'none',
+                    padding: '10px 12px',
+                    background: 'var(--surface-tint)',
+                    border: '1px solid var(--border-default)',
+                    color: 'var(--on-surface)',
+                    display: 'flex', alignItems: 'center',
+                    borderRadius: 'var(--radius-sm)', cursor: 'pointer',
+                  }}
+                  title={ev.is_public === false ? 'Copy private invite link' : 'Copy share link'}
+                  aria-label={ev.is_public === false ? 'Copy private invite link' : 'Copy share link'}
+                >
+                  <Link2 size={16} />
+                </button>
                 <button
                   onClick={() => handleDuplicateEvent(ev.id)}
                   disabled={duplicating}
