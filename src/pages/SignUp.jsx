@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { authService } from '../api/auth';
 import { vendorService } from '../api/vendor';
 import { User, Mail, Lock, Phone, Camera, Loader2, ArrowLeft, Eye, EyeOff } from 'lucide-react';
@@ -8,11 +8,16 @@ import { getNames } from 'country-list';
 const COUNTRIES = getNames();
 
 const Signup = () => {
-  const { type } = useParams(); // 'owner' or 'vendor'
+  const { type } = useParams(); // 'owner', 'vendor', or 'attendee'
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const prefilledEmail = searchParams.get('email') || '';
+  const isClaimFlow = searchParams.get('claim') === '1';
+  const rawNext = searchParams.get('next') || '';
+  const safeNext = rawNext.startsWith('/') && !rawNext.startsWith('//') ? rawNext : '';
   
   const [formData, setFormData] = useState({
-    first_name: '', last_name: '', email: '', phone_number: '', 
+    first_name: '', last_name: '', email: prefilledEmail, phone_number: '', 
     password: '', password_confirm: '', vendor_subtype: 'PHOTOGRAPHER',
     business_name: '', is_registered: false, registration_number: '',
     country_of_registration: '', address: '', city: '', state_or_county: '', country: ''
@@ -82,7 +87,7 @@ const Signup = () => {
         } = formData;
         await authService.registerOwner(ownerData);
       }
-      navigate('/verify-email', { state: { email: formData.email } });
+      navigate('/verify-email', { state: { email: formData.email, next: safeNext || undefined } });
     } catch (err) {
       setError(err.response?.data || { detail: "Something went wrong" });
     } finally {
@@ -95,7 +100,17 @@ const Signup = () => {
       <div className="glass" style={styles.formCard}>
         <button type="button" onClick={() => navigate('/signup')} style={styles.backBtn}><ArrowLeft size={18}/> Back</button>
         
-        <h2 style={styles.title}>Create {type === 'vendor' ? 'Vendor' : type === 'attendee' ? 'Attendee' : 'Owner'} Account</h2>
+        <h2 style={styles.title}>
+          {isClaimFlow && type === 'attendee'
+            ? 'Claim Your Guest Account'
+            : `Create ${type === 'vendor' ? 'Vendor' : type === 'attendee' ? 'Attendee' : 'Owner'} Account`}
+        </h2>
+
+        {isClaimFlow && type === 'attendee' && (
+          <div style={{ padding: '14px 16px', background: 'rgba(255, 177, 115, 0.1)', border: '1px solid rgba(255, 177, 115, 0.35)', borderRadius: '12px', fontSize: '0.88rem', color: 'var(--on-surface)', marginBottom: '20px', lineHeight: 1.5 }}>
+            Set a password below to claim your event registration and unlock your private AI-matched photo gallery. We&apos;ll send a 6-digit verification code to your email.
+          </div>
+        )}
 
         {error && (
           <div style={styles.errorBox}>
@@ -117,7 +132,7 @@ const Signup = () => {
 
           <div style={styles.field}>
             <label style={styles.label}>Email</label>
-            <input type="email" name="email" onChange={handleChange} required style={styles.input} />
+            <input type="email" name="email" value={formData.email} onChange={handleChange} required style={styles.input} />
           </div>
 
           {type === 'attendee' && (

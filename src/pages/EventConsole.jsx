@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
-import { Calendar, MapPin, Ticket, Camera, Info, Loader2, ArrowLeft, Download, Image as ImageIcon, CreditCard, Send, Star, CheckCircle, ExternalLink } from 'lucide-react';
+import { Calendar, MapPin, Ticket, Camera, Info, Loader2, ArrowLeft, Download, Image as ImageIcon, CreditCard, Send, Star, CheckCircle, ExternalLink, Eye, ChevronLeft, ChevronRight } from 'lucide-react';
 import api from '../api';
 import { formatDateRange } from '../utils/dateUtils';
-import { useToast } from '../components/ui';
+import { Button, Modal, useToast } from '../components/ui';
 
 const EventConsole = () => {
   const { regId } = useParams();
@@ -16,6 +16,8 @@ const EventConsole = () => {
   const [galleryCategory, setGalleryCategory] = useState('personal');
   const [selectedPhotos, setSelectedPhotos] = useState(new Set());
   const [togglingConsent, setTogglingConsent] = useState(false);
+  const [lightboxIndex, setLightboxIndex] = useState(null);
+  const [downloadingPhotos, setDownloadingPhotos] = useState(false);
   
   // Transfer state
   const [transferModalOpen, setTransferModalOpen] = useState(false);
@@ -62,24 +64,38 @@ const EventConsole = () => {
     });
   };
 
-  const handleDownloadSelected = async () => {
-    if (selectedPhotos.size === 0) return;
-    const photoIds = Array.from(selectedPhotos).join(',');
-    const downloadUrl = `/photos/events/${registration.event_id}/download-personal-zip/?photo_ids=${photoIds}`;
-    
+  const getPhotoSrc = (photo) =>
+    photo?.raw_media_file_url || photo?.media_file_url || photo?.thumbnail_url || photo?.media_file || '';
+
+  const handleDownloadPhotos = async (ids = null) => {
+    if (!registration?.event_id) return;
+    setDownloadingPhotos(true);
     try {
-      const response = await api.get(downloadUrl, { responseType: 'blob' });
-      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const params = ids && ids.length > 0 ? { photo_ids: ids.join(',') } : {};
+      const response = await api.get(
+        `/photos/events/${registration.event_id}/download-personal-zip/`,
+        { params, responseType: 'blob' }
+      );
+      const url = window.URL.createObjectURL(new Blob([response.data], { type: 'application/zip' }));
       const link = document.createElement('a');
       link.href = url;
       link.setAttribute('download', `event_photos_${registration.event_id}.zip`);
       document.body.appendChild(link);
       link.click();
-      link.parentNode.removeChild(link);
+      link.remove();
+      window.URL.revokeObjectURL(url);
+      toast.success('Photo download started.');
     } catch (err) {
       console.error('Failed to download zip', err);
-      toast.error('Failed to download selected photos.');
+      toast.error('Failed to download photos.');
+    } finally {
+      setDownloadingPhotos(false);
     }
+  };
+
+  const handleDownloadSelected = () => {
+    if (selectedPhotos.size === 0) return;
+    handleDownloadPhotos(Array.from(selectedPhotos));
   };
 
   const handleSelectAll = () => {
@@ -394,22 +410,38 @@ const EventConsole = () => {
               </div>
 
               {photos.length > 0 && (
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', gap: '0.75rem', flexWrap: 'wrap' }}>
                   <button 
+                    type="button"
                     onClick={handleSelectAll}
                     style={{ background: 'transparent', border: '1px solid var(--primary)', color: 'var(--primary)', padding: '0.5rem 1rem', borderRadius: '8px', cursor: 'pointer', fontWeight: 'bold' }}
                   >
                     {selectedPhotos.size === photos.length ? 'Deselect All' : 'Select All'}
                   </button>
-                  {selectedPhotos.size > 0 && (
-                    <button 
-                      onClick={handleDownloadSelected}
-                      className="btn-primary"
-                      style={{ padding: '0.5rem 1.5rem', borderRadius: '8px', display: 'flex', alignItems: 'center', gap: '0.5rem' }}
+                  <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
+                    {selectedPhotos.size > 0 && (
+                      <Button
+                        type="button"
+                        variant="primary"
+                        size="sm"
+                        loading={downloadingPhotos}
+                        leftIcon={<Download size={15} />}
+                        onClick={handleDownloadSelected}
+                      >
+                        Download Selected ({selectedPhotos.size})
+                      </Button>
+                    )}
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      loading={downloadingPhotos}
+                      leftIcon={<Download size={15} />}
+                      onClick={() => handleDownloadPhotos(photos.map((p) => p.id))}
                     >
-                      <Download size={16} /> Download Selected ({selectedPhotos.size})
-                    </button>
-                  )}
+                      Download All ({photos.length})
+                    </Button>
+                  </div>
                 </div>
               )}
 
@@ -422,42 +454,151 @@ const EventConsole = () => {
                 </div>
               ) : (
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: '1.25rem' }}>
-                  {photos.map(photo => (
-                    <div 
-                      key={photo.id} 
-                      className="glass" 
-                      style={{ 
-                        borderRadius: '12px', 
-                        overflow: 'hidden', 
-                        height: '240px', 
-                        position: 'relative',
-                        cursor: 'pointer',
-                        border: selectedPhotos.has(photo.id) ? '3px solid var(--primary)' : '3px solid transparent'
-                      }}
-                      onClick={() => togglePhotoSelection(photo.id)}
-                    >
-                      <img src={photo.raw_media_file_url || photo.media_file_url || photo.media_file} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                      
-                      <div style={{ 
-                        position: 'absolute', 
-                        top: '10px', 
-                        right: '10px', 
-                        width: '24px', 
-                        height: '24px', 
-                        borderRadius: '50%', 
-                        background: selectedPhotos.has(photo.id) ? 'var(--primary)' : 'rgba(0,0,0,0.3)', 
-                        border: '2px solid white',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        color: 'white'
-                      }}>
-                        {selectedPhotos.has(photo.id) && <span>✓</span>}
+                  {photos.map((photo, idx) => {
+                    const imgSrc = getPhotoSrc(photo);
+                    const isSelected = selectedPhotos.has(photo.id);
+                    return (
+                      <div 
+                        key={photo.id} 
+                        className="glass" 
+                        style={{ 
+                          borderRadius: '12px', 
+                          overflow: 'hidden', 
+                          position: 'relative',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          border: isSelected ? '2px solid var(--primary)' : '1px solid var(--glass-border)'
+                        }}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => setLightboxIndex(idx)}
+                          aria-label={`View photo ${idx + 1}`}
+                          style={{
+                            padding: 0,
+                            border: 'none',
+                            background: 'var(--bg-color)',
+                            height: '220px',
+                            width: '100%',
+                            cursor: 'pointer',
+                            display: 'block',
+                            overflow: 'hidden',
+                          }}
+                        >
+                          <img src={imgSrc} alt={photo.caption || `Event photo ${idx + 1}`} loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            togglePhotoSelection(photo.id);
+                          }}
+                          aria-label={isSelected ? 'Deselect photo' : 'Select photo'}
+                          aria-pressed={isSelected}
+                          style={{ 
+                            position: 'absolute', 
+                            top: '10px', 
+                            right: '10px', 
+                            width: '26px', 
+                            height: '26px', 
+                            borderRadius: '50%', 
+                            background: isSelected ? 'var(--primary)' : 'rgba(0,0,0,0.45)', 
+                            border: '2px solid white',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            color: isSelected ? '#080C14' : 'white',
+                            cursor: 'pointer',
+                            fontWeight: 800,
+                          }}
+                        >
+                          {isSelected && <span>✓</span>}
+                        </button>
+
+                        <div style={{ padding: '0.6rem 0.75rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
+                          <button
+                            type="button"
+                            onClick={() => setLightboxIndex(idx)}
+                            className="ui-btn ui-btn--ghost ui-btn--sm"
+                            style={{ padding: '0.3rem 0.55rem' }}
+                          >
+                            <Eye size={14} /> View
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDownloadPhotos([photo.id])}
+                            disabled={downloadingPhotos}
+                            className="ui-btn ui-btn--secondary ui-btn--sm"
+                            style={{ padding: '0.3rem 0.65rem' }}
+                          >
+                            <Download size={14} /> Download
+                          </button>
+                        </div>
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
+
+              <Modal
+                open={lightboxIndex !== null && Boolean(photos[lightboxIndex])}
+                onClose={() => setLightboxIndex(null)}
+                title={photos[lightboxIndex]?.caption || `Photo ${(lightboxIndex ?? 0) + 1} of ${photos.length}`}
+                size="lg"
+                footer={
+                  lightboxIndex !== null && photos[lightboxIndex] && (
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', gap: '0.75rem', flexWrap: 'wrap' }}>
+                      <div style={{ display: 'flex', gap: '0.5rem' }}>
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          size="sm"
+                          disabled={lightboxIndex <= 0}
+                          leftIcon={<ChevronLeft size={16} />}
+                          onClick={() => setLightboxIndex((i) => Math.max(0, i - 1))}
+                        >
+                          Prev
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          size="sm"
+                          disabled={lightboxIndex >= photos.length - 1}
+                          rightIcon={<ChevronRight size={16} />}
+                          onClick={() => setLightboxIndex((i) => Math.min(photos.length - 1, i + 1))}
+                        >
+                          Next
+                        </Button>
+                      </div>
+                      <Button
+                        type="button"
+                        variant="primary"
+                        size="sm"
+                        loading={downloadingPhotos}
+                        leftIcon={<Download size={15} />}
+                        onClick={() => handleDownloadPhotos([photos[lightboxIndex].id])}
+                      >
+                        Download Original
+                      </Button>
+                    </div>
+                  )
+                }
+              >
+                {lightboxIndex !== null && photos[lightboxIndex] && (
+                  <img
+                    src={getPhotoSrc(photos[lightboxIndex])}
+                    alt={photos[lightboxIndex].caption || 'Event photo preview'}
+                    style={{
+                      width: '100%',
+                      maxHeight: '70vh',
+                      objectFit: 'contain',
+                      borderRadius: '10px',
+                      background: 'var(--bg-color)',
+                    }}
+                  />
+                )}
+              </Modal>
             </div>
           )}
 
