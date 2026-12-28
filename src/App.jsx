@@ -94,11 +94,11 @@ function App() {
                   <Route path="/vendor/profile/:idOrSlug" element={<PublicVendorProfile />} />
                   <Route path="/p/:idOrSlug" element={<PublicVendorProfile />} />
 
-                  {/* Attendee Routes */}
+                  {/* Attendee & Personal Tickets / Memories Routes (accessible to any authenticated role) */}
                   <Route
                     path="/tickets"
                     element={
-                      <ProtectedRoute allowedRoles={['ATTENDEE']}>
+                      <ProtectedRoute>
                         <MyTickets />
                       </ProtectedRoute>
                     }
@@ -107,7 +107,7 @@ function App() {
                   <Route
                     path="/event-console/:regId"
                     element={
-                      <ProtectedRoute allowedRoles={['ATTENDEE']}>
+                      <ProtectedRoute>
                         <EventConsole />
                       </ProtectedRoute>
                     }

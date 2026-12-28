@@ -178,6 +178,18 @@ const Navbar = () => {
                     </div>
                   </div>
 
+                  {user.role !== 'ATTENDEE' && (
+                    <Link
+                      to="/tickets"
+                      role="menuitem"
+                      onClick={closeAll}
+                      className="navbar-dropdown__item"
+                    >
+                      <Ticket size={15} aria-hidden="true" />
+                      <span>My Tickets &amp; Memories</span>
+                    </Link>
+                  )}
+
                   <Link
                     to="/settings"
                     role="menuitem"
