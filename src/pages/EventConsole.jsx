@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
-import { Calendar, MapPin, Ticket, Camera, Info, Loader2, ArrowLeft, Download, Image as ImageIcon, CreditCard, Send, Star, CheckCircle, ExternalLink, Eye, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Calendar, MapPin, Ticket, Camera, Info, Loader2, ArrowLeft, Download, Image as ImageIcon, CreditCard, Send, Star, CheckCircle, ExternalLink, Eye, ChevronLeft, ChevronRight, Share2 } from 'lucide-react';
 import api from '../api';
 import { formatDateRange } from '../utils/dateUtils';
 import { Button, Modal, useToast } from '../components/ui';
+import ShareCardModal from '../components/ShareCardModal';
 
 const EventConsole = () => {
   const { regId } = useParams();
@@ -18,6 +19,7 @@ const EventConsole = () => {
   const [togglingConsent, setTogglingConsent] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState(null);
   const [downloadingPhotos, setDownloadingPhotos] = useState(false);
+  const [sharePhoto, setSharePhoto] = useState(null);
   
   // Transfer state
   const [transferModalOpen, setTransferModalOpen] = useState(false);
@@ -516,24 +518,36 @@ const EventConsole = () => {
                           {isSelected && <span>✓</span>}
                         </button>
 
-                        <div style={{ padding: '0.6rem 0.75rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
+                        <div style={{ padding: '0.6rem 0.75rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.35rem' }}>
                           <button
                             type="button"
                             onClick={() => setLightboxIndex(idx)}
                             className="ui-btn ui-btn--ghost ui-btn--sm"
-                            style={{ padding: '0.3rem 0.55rem' }}
+                            style={{ padding: '0.3rem 0.5rem' }}
                           >
                             <Eye size={14} /> View
                           </button>
-                          <button
-                            type="button"
-                            onClick={() => handleDownloadPhotos([photo.id])}
-                            disabled={downloadingPhotos}
-                            className="ui-btn ui-btn--secondary ui-btn--sm"
-                            style={{ padding: '0.3rem 0.65rem' }}
-                          >
-                            <Download size={14} /> Download
-                          </button>
+                          <div style={{ display: 'inline-flex', gap: '0.35rem' }}>
+                            <button
+                              type="button"
+                              onClick={() => setSharePhoto(photo)}
+                              className="ui-btn ui-btn--ghost ui-btn--sm"
+                              style={{ padding: '0.3rem 0.5rem' }}
+                              title="Create branded share card"
+                              aria-label="Create branded share card"
+                            >
+                              <Share2 size={14} />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDownloadPhotos([photo.id])}
+                              disabled={downloadingPhotos}
+                              className="ui-btn ui-btn--secondary ui-btn--sm"
+                              style={{ padding: '0.3rem 0.6rem' }}
+                            >
+                              <Download size={14} />
+                            </button>
+                          </div>
                         </div>
                       </div>
                     );
@@ -571,16 +585,27 @@ const EventConsole = () => {
                           Next
                         </Button>
                       </div>
-                      <Button
-                        type="button"
-                        variant="primary"
-                        size="sm"
-                        loading={downloadingPhotos}
-                        leftIcon={<Download size={15} />}
-                        onClick={() => handleDownloadPhotos([photos[lightboxIndex].id])}
-                      >
-                        Download Original
-                      </Button>
+                      <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          size="sm"
+                          leftIcon={<Share2 size={15} />}
+                          onClick={() => setSharePhoto(photos[lightboxIndex])}
+                        >
+                          Share Card
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="primary"
+                          size="sm"
+                          loading={downloadingPhotos}
+                          leftIcon={<Download size={15} />}
+                          onClick={() => handleDownloadPhotos([photos[lightboxIndex].id])}
+                        >
+                          Download Original
+                        </Button>
+                      </div>
                     </div>
                   )
                 }
@@ -599,6 +624,18 @@ const EventConsole = () => {
                   />
                 )}
               </Modal>
+
+              <ShareCardModal
+                open={Boolean(sharePhoto)}
+                onClose={() => setSharePhoto(null)}
+                photoUrl={sharePhoto ? getPhotoSrc(sharePhoto) : ''}
+                eventTitle={registration.event_title || 'NeoEvent'}
+                eventDate={formatDateRange(registration.start_date, registration.end_date)}
+                venueName={registration.venue_name || ''}
+                photographerName={
+                  sharePhoto?.uploader_full_name || sharePhoto?.uploader_name || ''
+                }
+              />
             </div>
           )}
 

@@ -28,6 +28,7 @@ const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
 const ResetPassword = lazy(() => import('./pages/ResetPassword'));
 const EventConsole = lazy(() => import('./pages/EventConsole'));
 const PhotoGallery = lazy(() => import('./pages/PhotoGallery'));
+const LivePhotoWall = lazy(() => import('./pages/LivePhotoWall'));
 const PaymentVerify = lazy(() => import('./pages/PaymentVerify'));
 const EventUpload = lazy(() => import('./pages/EventUpload'));
 const NeoAdminDashboard = lazy(() => import('./pages/NeoAdminDashboard'));
@@ -130,6 +131,9 @@ function App() {
                       </ProtectedRoute>
                     }
                   />
+
+                  {/* Public / Token-Gated Live Event Photo Wall & Venue QR Kiosk */}
+                  <Route path="/events/:eventId/live-wall" element={<LivePhotoWall />} />
 
                   {/* Public Registration Purchase Route */}
                   <Route path="/register/:eventId" element={<Registration />} />

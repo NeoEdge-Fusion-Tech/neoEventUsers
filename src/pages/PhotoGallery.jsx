@@ -18,10 +18,12 @@ import {
   LayoutGrid,
   Columns3,
   X,
+  Share2,
 } from 'lucide-react';
 import api from '../api/axios';
 import { formatDateRange } from '../utils/dateUtils';
 import { Badge, Button, Tabs, Modal, Skeleton, EmptyState, useToast } from '../components/ui';
+import ShareCardModal from '../components/ShareCardModal';
 import './PhotoGallery.css';
 
 const PhotoGallery = () => {
@@ -41,6 +43,7 @@ const PhotoGallery = () => {
   const [selectedIds, setSelectedIds] = useState([]);
   const [downloading, setDownloading] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState(null);
+  const [sharePhoto, setSharePhoto] = useState(null);
 
   useEffect(() => {
     if (!eventId) return;
@@ -361,14 +364,25 @@ const PhotoGallery = () => {
 
                     <div className="gallery-card__bar">
                       <span>{photo.uploader_full_name || photo.uploader_name || photo.uploader?.username || 'Photographer'}</span>
-                      <button
-                        type="button"
-                        className="ui-btn ui-btn--ghost ui-btn--sm"
-                        onClick={() => handleDownloadZip([photo.id])}
-                        aria-label={`Download photo ${idx + 1}`}
-                      >
-                        <Download size={15} />
-                      </button>
+                      <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.2rem' }}>
+                        <button
+                          type="button"
+                          className="ui-btn ui-btn--ghost ui-btn--sm"
+                          onClick={() => setSharePhoto(photo)}
+                          aria-label={`Create share card for photo ${idx + 1}`}
+                          title="Create branded share card"
+                        >
+                          <Share2 size={14} />
+                        </button>
+                        <button
+                          type="button"
+                          className="ui-btn ui-btn--ghost ui-btn--sm"
+                          onClick={() => handleDownloadZip([photo.id])}
+                          aria-label={`Download photo ${idx + 1}`}
+                        >
+                          <Download size={15} />
+                        </button>
+                      </div>
                     </div>
                   </article>
                 );
@@ -438,15 +452,25 @@ const PhotoGallery = () => {
                   Next
                 </Button>
               </div>
-              <Button
-                variant="primary"
-                size="sm"
-                loading={downloading}
-                leftIcon={<Download size={15} />}
-                onClick={() => handleDownloadZip([activePhoto.id])}
-              >
-                Download Original
-              </Button>
+              <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  leftIcon={<Share2 size={15} />}
+                  onClick={() => setSharePhoto(activePhoto)}
+                >
+                  Share Card
+                </Button>
+                <Button
+                  variant="primary"
+                  size="sm"
+                  loading={downloading}
+                  leftIcon={<Download size={15} />}
+                  onClick={() => handleDownloadZip([activePhoto.id])}
+                >
+                  Download Original
+                </Button>
+              </div>
             </div>
           )
         }
@@ -459,6 +483,18 @@ const PhotoGallery = () => {
           />
         )}
       </Modal>
+
+      <ShareCardModal
+        open={Boolean(sharePhoto)}
+        onClose={() => setSharePhoto(null)}
+        photoUrl={sharePhoto ? getPhotoUrl(sharePhoto) : ''}
+        eventTitle={eventInfo?.title || 'NeoEvent'}
+        eventDate={eventInfo?.start_date ? formatDateRange(eventInfo.start_date, eventInfo.end_date) : ''}
+        venueName={eventInfo?.venue_name || ''}
+        photographerName={
+          sharePhoto?.uploader_full_name || sharePhoto?.uploader_name || sharePhoto?.uploader?.username || ''
+        }
+      />
     </div>
   );
 };

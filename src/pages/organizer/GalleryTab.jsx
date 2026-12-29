@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Link } from 'react-router-dom';
-import { Camera, Mail, Plus, Download, Image as ImageIcon, Filter, UploadCloud } from 'lucide-react';
+import { Camera, Mail, Plus, Download, Image as ImageIcon, Filter, UploadCloud, Tv } from 'lucide-react';
 import api from '../../api/axios';
 import {
   Card,
@@ -221,6 +221,19 @@ export const GalleryTab = ({ eventId, event, onEventChange, onRefreshEvent }) =>
           >
             <UploadCloud size={14} aria-hidden="true" /> Bulk Upload
           </Link>
+
+          <a
+            href={`/events/${eventId}/live-wall${
+              event?.is_public === false && event?.share_token ? `?token=${event.share_token}` : ''
+            }`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="ui-btn ui-btn--secondary ui-btn--sm"
+            style={{ textDecoration: 'none' }}
+            title="Open full-screen Live Photo Wall & Venue QR Kiosk in a new tab"
+          >
+            <Tv size={14} aria-hidden="true" /> Live Wall
+          </a>
 
           <button
             type="button"

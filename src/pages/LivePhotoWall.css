@@ -1,0 +1,371 @@
+/* Live Event Photo Wall & Venue QR Kiosk */
+
+.live-wall {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: #060911;
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  font-family: var(--font-sans, 'Inter', system-ui, sans-serif);
+}
+
+.live-wall__backdrop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.16;
+  filter: blur(42px) saturate(1.4);
+  transform: scale(1.12);
+  pointer-events: none;
+  transition: opacity 0.8s ease;
+}
+
+.live-wall__topbar {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem clamp(1.25rem, 3vw, 2.25rem);
+  background: linear-gradient(to bottom, rgba(6, 9, 17, 0.92), rgba(6, 9, 17, 0.35));
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  flex-wrap: wrap;
+}
+
+.live-wall__brand {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  min-width: 0;
+}
+
+.live-wall__live-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  background: rgba(34, 197, 94, 0.15);
+  border: 1px solid rgba(34, 197, 94, 0.45);
+  color: #4ade80;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  flex-shrink: 0;
+}
+
+.live-wall__live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #4ade80;
+  box-shadow: 0 0 10px #4ade80;
+  animation: live-pulse 1.8s infinite ease-in-out;
+}
+
+@keyframes live-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.8); }
+}
+
+.live-wall__title {
+  font-size: clamp(1.1rem, 2.2vw, 1.6rem);
+  font-weight: 800;
+  margin: 0;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.live-wall__sub {
+  font-size: 0.82rem;
+  color: #94a3b8;
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  flex-wrap: wrap;
+}
+
+.live-wall__controls {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.live-wall__ctrl-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.48rem 0.85rem;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #e2e8f0;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.live-wall__ctrl-btn:hover {
+  background: rgba(255, 177, 115, 0.18);
+  border-color: rgba(255, 177, 115, 0.5);
+  color: #ffb173;
+}
+
+.live-wall__ctrl-btn--active {
+  background: #ffb173;
+  border-color: #ffb173;
+  color: #080c14;
+}
+
+/* Main 2-column stage: Photos + QR Kiosk */
+.live-wall__body {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr 310px;
+  gap: 1.5rem;
+  padding: 1.25rem clamp(1.25rem, 3vw, 2.25rem) 1.5rem;
+}
+
+@media (max-width: 960px) {
+  .live-wall__body {
+    grid-template-columns: 1fr;
+    overflow-y: auto;
+  }
+}
+
+.live-wall__stage {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  gap: 1rem;
+}
+
+/* Spotlight Hero Photo */
+.live-wall__spotlight {
+  position: relative;
+  flex: 1;
+  min-height: 300px;
+  border-radius: 22px;
+  overflow: hidden;
+  background: rgba(12, 18, 32, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.live-wall__spotlight-img {
+  max-width: 100%;
+  max-height: 100%;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  animation: ken-burns 9s ease-out forwards;
+}
+
+@keyframes ken-burns {
+  0% { transform: scale(1); opacity: 0.7; }
+  12% { opacity: 1; }
+  100% { transform: scale(1.04); opacity: 1; }
+}
+
+.live-wall__credit {
+  position: absolute;
+  bottom: 1rem;
+  left: 1rem;
+  padding: 0.5rem 0.9rem;
+  border-radius: 999px;
+  background: rgba(8, 12, 20, 0.78);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  font-size: 0.82rem;
+  color: #e2e8f0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.live-wall__new-badge {
+  position: absolute;
+  top: 1rem;
+  left: 1rem;
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  background: #ffb173;
+  color: #080c14;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  box-shadow: 0 6px 20px rgba(255, 177, 115, 0.45);
+}
+
+/* Bottom Filmstrip */
+.live-wall__filmstrip {
+  display: flex;
+  gap: 0.65rem;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scrollbar-width: thin;
+}
+
+.live-wall__thumb {
+  position: relative;
+  flex: 0 0 92px;
+  height: 66px;
+  border-radius: 10px;
+  overflow: hidden;
+  padding: 0;
+  border: 2px solid transparent;
+  background: rgba(255, 255, 255, 0.06);
+  cursor: pointer;
+  opacity: 0.6;
+  transition: all 0.2s ease;
+}
+
+.live-wall__thumb:hover,
+.live-wall__thumb--active {
+  opacity: 1;
+  border-color: #ffb173;
+  transform: translateY(-2px);
+}
+
+.live-wall__thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* Mosaic Mode */
+.live-wall__mosaic {
+  flex: 1;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 0.9rem;
+  align-content: start;
+}
+
+.live-wall__mosaic-card {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(15, 23, 42, 0.8);
+  cursor: pointer;
+  padding: 0;
+}
+
+.live-wall__mosaic-card img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.35s ease;
+}
+
+.live-wall__mosaic-card:hover img {
+  transform: scale(1.05);
+}
+
+/* Venue QR Kiosk Panel */
+.live-wall__kiosk {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1.25rem;
+  padding: 1.5rem;
+  border-radius: 22px;
+  background: linear-gradient(160deg, rgba(255, 177, 115, 0.13) 0%, rgba(13, 18, 31, 0.94) 50%);
+  border: 1px solid rgba(255, 177, 115, 0.32);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+}
+
+.live-wall__qr-frame {
+  background: #ffffff;
+  padding: 0.85rem;
+  border-radius: 18px;
+  width: 100%;
+  max-width: 220px;
+  margin: 0 auto;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+}
+
+.live-wall__qr-frame img {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.live-wall__steps {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  font-size: 0.84rem;
+  color: #cbd5e1;
+}
+
+.live-wall__step {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.live-wall__step-num {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: rgba(255, 177, 115, 0.18);
+  border: 1px solid rgba(255, 177, 115, 0.45);
+  color: #ffb173;
+  font-size: 0.72rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.live-wall__stats-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+}
+
+.live-wall__stat-box {
+  padding: 0.65rem;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  text-align: center;
+}
+
+.live-wall__stat-val {
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: #ffb173;
+}
+
+.live-wall__stat-lbl {
+  font-size: 0.7rem;
+  color: #94a3b8;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
