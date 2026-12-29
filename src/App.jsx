@@ -18,6 +18,7 @@ const RegisterType = lazy(() => import('./pages/RegisterType'));
 const Signup = lazy(() => import('./pages/SignUp'));
 const VendorDashboard = lazy(() => import('./pages/VendorDashboard'));
 const OwnerDashboard = lazy(() => import('./pages/OwnerDashboard'));
+const VendorMarketplace = lazy(() => import('./pages/VendorMarketplace'));
 const PublicVendorProfile = lazy(() => import('./pages/PublicVendorProfile'));
 const ProfileSettings = lazy(() => import('./pages/ProfileSettings'));
 const MyTickets = lazy(() => import('./pages/MyTickets'));
@@ -92,6 +93,7 @@ function App() {
                     }
                   />
 
+                  <Route path="/vendors" element={<VendorMarketplace />} />
                   <Route path="/vendor/profile/:idOrSlug" element={<PublicVendorProfile />} />
                   <Route path="/p/:idOrSlug" element={<PublicVendorProfile />} />
 

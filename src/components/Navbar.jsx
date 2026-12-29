@@ -94,6 +94,7 @@ const Navbar = () => {
   const navLinks = (
     <>
       <NavItem to="/" label="Explore" icon={Search} currentPath={location.pathname} onSelect={closeAll} />
+      <NavItem to="/vendors" label="Creatives" icon={Briefcase} currentPath={location.pathname} onSelect={closeAll} />
       {user && user.role === 'ATTENDEE' && (
         <NavItem to="/tickets" label="Dashboard" icon={Ticket} currentPath={location.pathname} onSelect={closeAll} />
       )}

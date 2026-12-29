@@ -1,6 +1,7 @@
 import API from './axios';
 
 export const vendorService = {
+  getMarketplace: (params = {}) => API.get('vendors/marketplace/', { params }),
   getVendorTypes: () => API.get('events/vendors/types/'),
   getCategories: () => API.get('vendors/categories/'),
   createCategory: (data, config = {}) => API.post('vendors/categories/', data, config),
