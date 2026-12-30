@@ -17,6 +17,7 @@ import {
   Lock,
   Link2,
   RefreshCw,
+  BarChart3,
 } from 'lucide-react';
 import api from '../api/axios';
 import { formatCurrency } from '../utils/currency';
@@ -27,6 +28,7 @@ import { PromoCodesTab } from './organizer/PromoCodesTab';
 import { GalleryTab } from './organizer/GalleryTab';
 import { VendorsTab } from './organizer/VendorsTab';
 import { BroadcastsTab } from './organizer/BroadcastsTab';
+import { AnalyticsTab } from './organizer/AnalyticsTab';
 
 const OrganizerEventDetails = () => {
   const { eventId } = useParams();
@@ -81,6 +83,7 @@ const OrganizerEventDetails = () => {
 
   const tabs = useMemo(
     () => [
+      { key: 'analytics', label: 'Analytics', icon: <BarChart3 size={15} /> },
       { key: 'participants', label: 'Participants', count: stats.registered, icon: <Users size={15} /> },
       { key: 'checked_in', label: 'Checked In', count: stats.checkedIn, icon: <CheckCircle size={15} /> },
       { key: 'gallery', label: 'Gallery', icon: <ImageIcon size={15} /> },
@@ -298,6 +301,8 @@ const OrganizerEventDetails = () => {
       </div>
 
       {/* Active Tab Content */}
+      {activeTab === 'analytics' && <AnalyticsTab eventId={eventId} event={event} />}
+
       {(activeTab === 'participants' || activeTab === 'checked_in') && (
         <ParticipantsTab
           eventId={eventId}
