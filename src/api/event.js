@@ -9,7 +9,9 @@ export const eventService = {
   getEventDetail: (slug) => API.get(`events/${slug}/`),
   updateEvent: (id, data) => API.put(`events/${id}/update/`, data),
   patchEvent: (id, data) => API.patch(`events/${id}/update/`, data),
-  deleteEvent: (id) => API.delete(`events/${id}/delete/`),
+  deleteEvent: (id, { force = false } = {}) =>
+    API.delete(`events/${id}/delete/`, { params: force ? { force: 'true' } : {} }),
+  restoreEvent: (id) => API.post(`events/${id}/restore/`),
   duplicateEvent: (id) => API.post(`events/${id}/duplicate/`),
 
   // Vendor Management on Event

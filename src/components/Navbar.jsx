@@ -94,6 +94,7 @@ const Navbar = () => {
   const navLinks = (
     <>
       <NavItem to="/" label="Explore" icon={Search} currentPath={location.pathname} onSelect={closeAll} />
+      <NavItem to="/vendors" label="Creatives" icon={Briefcase} currentPath={location.pathname} onSelect={closeAll} />
       {user && user.role === 'ATTENDEE' && (
         <NavItem to="/tickets" label="Dashboard" icon={Ticket} currentPath={location.pathname} onSelect={closeAll} />
       )}
@@ -177,6 +178,18 @@ const Navbar = () => {
                       <span className="navbar-dropdown__role">{user.role}</span>
                     </div>
                   </div>
+
+                  {user.role !== 'ATTENDEE' && (
+                    <Link
+                      to="/tickets"
+                      role="menuitem"
+                      onClick={closeAll}
+                      className="navbar-dropdown__item"
+                    >
+                      <Ticket size={15} aria-hidden="true" />
+                      <span>My Tickets &amp; Memories</span>
+                    </Link>
+                  )}
 
                   <Link
                     to="/settings"

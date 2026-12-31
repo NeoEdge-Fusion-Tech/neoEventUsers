@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Edit, Plus, Trash2, Save } from 'lucide-react';
+import { Edit, Plus, Trash2, Save, Globe, Lock } from 'lucide-react';
 import api from '../../api/axios';
 import { uploadEventBannerAssets } from '../../utils/eventAssetUpload';
 import { Card, Button, Input, Textarea, Select, useToast } from '../../components/ui';
@@ -26,6 +26,7 @@ export const EditEventTab = ({ eventId, event, onRefreshEvent }) => {
       registration_deadline: event.registration_deadline ? event.registration_deadline.slice(0, 16) : '',
       max_participants: event.max_participants || 100,
       currency: event.currency || 'USD',
+      is_public: event.is_public !== false,
     });
     setTickets((event.ticket_types || []).map((t) => ({ ...t, _dirty: false })));
     setQuestions((event.custom_questions || []).map((q) => ({ ...q, _dirty: false })));
@@ -101,6 +102,39 @@ export const EditEventTab = ({ eventId, event, onRefreshEvent }) => {
       </div>
 
       <form onSubmit={handleSave} style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+        <Card variant="flat" padding="sm">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+            <div>
+              <div style={{ fontSize: 'var(--text-sm)', fontWeight: 600 }}>Event Visibility</div>
+              <div style={{ fontSize: 'var(--text-xs)', color: 'var(--on-surface-variant)', marginTop: '0.15rem' }}>
+                {form.is_public
+                  ? 'Public — visible globally in NeoEvent discovery and search.'
+                  : 'Private — hidden from listings; accessible only via your direct invite link.'}
+              </div>
+            </div>
+            <div style={{ display: 'flex', gap: '0.45rem' }}>
+              <Button
+                type="button"
+                size="sm"
+                variant={form.is_public ? 'primary' : 'secondary'}
+                leftIcon={<Globe size={14} />}
+                onClick={() => setForm({ ...form, is_public: true })}
+              >
+                Public
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant={!form.is_public ? 'primary' : 'secondary'}
+                leftIcon={<Lock size={14} />}
+                onClick={() => setForm({ ...form, is_public: false })}
+              >
+                Private
+              </Button>
+            </div>
+          </div>
+        </Card>
+
         <div className="responsive-2col" style={{ gap: '1rem' }}>
           {[
             ['title', 'Title', 'text'],

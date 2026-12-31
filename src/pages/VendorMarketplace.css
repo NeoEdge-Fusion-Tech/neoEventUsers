@@ -1,0 +1,300 @@
+/* NeoEvent Creatives Marketplace */
+
+.marketplace-page {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: clamp(1.75rem, 4vw, 3rem) clamp(1.25rem, 4vw, 3rem) 5rem;
+}
+
+.marketplace-hero {
+  position: relative;
+  border-radius: var(--radius-xl, 24px);
+  padding: clamp(1.75rem, 4vw, 2.75rem);
+  margin-bottom: 1.75rem;
+  background: linear-gradient(135deg, rgba(255, 177, 115, 0.12) 0%, var(--surface-low) 58%, var(--bg-color) 100%);
+  border: 1px solid var(--border-subtle);
+  overflow: hidden;
+}
+
+.marketplace-hero__title {
+  font-size: clamp(1.85rem, 4vw, 2.75rem);
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  margin: 0.5rem 0 0.45rem;
+}
+
+.marketplace-hero__accent {
+  color: var(--primary);
+}
+
+.marketplace-hero__subtitle {
+  color: var(--on-surface-variant);
+  font-size: 0.98rem;
+  max-width: 640px;
+  line-height: 1.6;
+  margin: 0 0 1.5rem;
+}
+
+.marketplace-search-bar {
+  display: grid;
+  grid-template-columns: 1.6fr 1fr auto;
+  gap: 0.75rem;
+  max-width: 860px;
+}
+
+@media (max-width: 720px) {
+  .marketplace-search-bar {
+    grid-template-columns: 1fr;
+  }
+}
+
+.marketplace-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0 0.9rem;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  border: 1px solid var(--border-default);
+  min-height: 44px;
+}
+
+.marketplace-input-wrap input,
+.marketplace-input-wrap select {
+  background: transparent;
+  border: none;
+  color: var(--on-surface);
+  font-size: 0.92rem;
+  width: 100%;
+  outline: none;
+}
+
+.marketplace-filters {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1.75rem;
+  flex-wrap: wrap;
+}
+
+.marketplace-pills {
+  display: flex;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.marketplace-pill {
+  padding: 0.42rem 0.9rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-low);
+  color: var(--on-surface-variant);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.marketplace-pill:hover {
+  border-color: var(--primary-border);
+  color: var(--on-surface);
+}
+
+.marketplace-pill--active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--on-primary);
+}
+
+.marketplace-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
+  gap: 1.35rem;
+}
+
+.vendor-card {
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  background: var(--surface-low);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.vendor-card:hover {
+  transform: translateY(-4px);
+  border-color: var(--primary-border);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.32);
+}
+
+.vendor-card__collage {
+  position: relative;
+  height: 168px;
+  display: grid;
+  gap: 2px;
+  background: linear-gradient(135deg, var(--surface-high), var(--surface-low));
+  overflow: hidden;
+}
+
+.vendor-card__collage--1 {
+  grid-template-columns: 1fr;
+}
+
+.vendor-card__collage--2 {
+  grid-template-columns: 1fr 1fr;
+}
+
+.vendor-card__collage--3 {
+  grid-template-columns: 1.4fr 1fr;
+  grid-template-rows: 1fr 1fr;
+}
+
+.vendor-card__collage--3 .vendor-card__tile:first-child {
+  grid-row: 1 / span 2;
+}
+
+.vendor-card__tile {
+  overflow: hidden;
+  width: 100%;
+  height: 100%;
+  background: var(--surface);
+}
+
+.vendor-card__tile img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.4s ease;
+}
+
+.vendor-card:hover .vendor-card__tile img {
+  transform: scale(1.05);
+}
+
+.vendor-card__placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  color: var(--primary);
+  opacity: 0.7;
+  height: 100%;
+}
+
+.vendor-card__role-tag {
+  position: absolute;
+  top: 0.65rem;
+  left: 0.65rem;
+  z-index: 2;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  background: rgba(8, 12, 20, 0.8);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 177, 115, 0.4);
+  color: var(--primary);
+  font-size: 0.7rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.vendor-card__rating-pill {
+  position: absolute;
+  top: 0.65rem;
+  right: 0.65rem;
+  z-index: 2;
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  background: rgba(8, 12, 20, 0.82);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #fbbf24;
+  font-size: 0.75rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+}
+
+.vendor-card__body {
+  padding: 1.1rem 1.2rem 1.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  flex: 1;
+}
+
+.vendor-card__head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.vendor-card__avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--primary-tint);
+  border: 1px solid var(--primary-border);
+  color: var(--primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 0.95rem;
+  flex-shrink: 0;
+}
+
+.vendor-card__avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.vendor-card__name {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--on-surface);
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.vendor-card__service {
+  font-size: 0.8rem;
+  color: var(--on-surface-variant);
+  margin-top: 0.1rem;
+}
+
+.vendor-card__bio {
+  font-size: 0.84rem;
+  color: var(--on-surface-variant);
+  line-height: 1.5;
+  margin: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.vendor-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  font-size: 0.78rem;
+  color: var(--on-surface-muted);
+}
+
+.vendor-card__actions {
+  display: flex;
+  gap: 0.55rem;
+  margin-top: auto;
+  padding-top: 0.35rem;
+}

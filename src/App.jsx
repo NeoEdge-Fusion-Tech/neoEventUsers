@@ -18,6 +18,7 @@ const RegisterType = lazy(() => import('./pages/RegisterType'));
 const Signup = lazy(() => import('./pages/SignUp'));
 const VendorDashboard = lazy(() => import('./pages/VendorDashboard'));
 const OwnerDashboard = lazy(() => import('./pages/OwnerDashboard'));
+const VendorMarketplace = lazy(() => import('./pages/VendorMarketplace'));
 const PublicVendorProfile = lazy(() => import('./pages/PublicVendorProfile'));
 const ProfileSettings = lazy(() => import('./pages/ProfileSettings'));
 const MyTickets = lazy(() => import('./pages/MyTickets'));
@@ -28,6 +29,7 @@ const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
 const ResetPassword = lazy(() => import('./pages/ResetPassword'));
 const EventConsole = lazy(() => import('./pages/EventConsole'));
 const PhotoGallery = lazy(() => import('./pages/PhotoGallery'));
+const LivePhotoWall = lazy(() => import('./pages/LivePhotoWall'));
 const PaymentVerify = lazy(() => import('./pages/PaymentVerify'));
 const EventUpload = lazy(() => import('./pages/EventUpload'));
 const NeoAdminDashboard = lazy(() => import('./pages/NeoAdminDashboard'));
@@ -91,14 +93,15 @@ function App() {
                     }
                   />
 
+                  <Route path="/vendors" element={<VendorMarketplace />} />
                   <Route path="/vendor/profile/:idOrSlug" element={<PublicVendorProfile />} />
                   <Route path="/p/:idOrSlug" element={<PublicVendorProfile />} />
 
-                  {/* Attendee Routes */}
+                  {/* Attendee & Personal Tickets / Memories Routes (accessible to any authenticated role) */}
                   <Route
                     path="/tickets"
                     element={
-                      <ProtectedRoute allowedRoles={['ATTENDEE']}>
+                      <ProtectedRoute>
                         <MyTickets />
                       </ProtectedRoute>
                     }
@@ -107,7 +110,7 @@ function App() {
                   <Route
                     path="/event-console/:regId"
                     element={
-                      <ProtectedRoute allowedRoles={['ATTENDEE']}>
+                      <ProtectedRoute>
                         <EventConsole />
                       </ProtectedRoute>
                     }
@@ -130,6 +133,9 @@ function App() {
                       </ProtectedRoute>
                     }
                   />
+
+                  {/* Public / Token-Gated Live Event Photo Wall & Venue QR Kiosk */}
+                  <Route path="/events/:eventId/live-wall" element={<LivePhotoWall />} />
 
                   {/* Public Registration Purchase Route */}
                   <Route path="/register/:eventId" element={<Registration />} />

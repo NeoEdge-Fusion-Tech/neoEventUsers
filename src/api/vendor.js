@@ -1,6 +1,7 @@
 import API from './axios';
 
 export const vendorService = {
+  getMarketplace: (params = {}) => API.get('vendors/marketplace/', { params }),
   getVendorTypes: () => API.get('events/vendors/types/'),
   getCategories: () => API.get('vendors/categories/'),
   createCategory: (data, config = {}) => API.post('vendors/categories/', data, config),
@@ -27,6 +28,9 @@ export const vendorService = {
     headers: { 'Content-Type': 'multipart/form-data' }
   }),
   getInvitedEventMedia: (assignmentId) => API.get(`events/vendors/assignments/${assignmentId}/media/`),
+  getPhotographerEventPhotos: (eventId) =>
+    API.get('photos/photographer-photos/', { params: eventId ? { event_id: eventId } : {} }),
+  deleteEventPhoto: (photoId) => API.delete(`photos/${photoId}/`),
   getBusinessProfile: () => API.get('vendors/business/'),
   updateBusinessProfile: (data) => API.patch('vendors/business/', data),
 };
