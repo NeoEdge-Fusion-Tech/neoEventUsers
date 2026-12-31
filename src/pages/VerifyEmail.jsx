@@ -15,9 +15,12 @@ const VerifyEmail = () => {
   const location = useLocation();
   const { setUser } = useAuth();
   
-  // Try to get email from router state or query params
-  const emailParams = new URLSearchParams(location.search).get('email');
-  const [email, setEmail] = useState(location.state?.email || emailParams || '');
+  // Try to get email & optional post-verification redirect from router state or query params
+  const searchParams = new URLSearchParams(location.search);
+  const emailParams = searchParams.get('email');
+  const rawNext = location.state?.next || searchParams.get('next') || '';
+  const safeNext = rawNext.startsWith('/') && !rawNext.startsWith('//') ? rawNext : '';
+  const [email] = useState(location.state?.email || emailParams || '');
 
   useEffect(() => {
     if (!email) {
@@ -72,7 +75,8 @@ const VerifyEmail = () => {
       }
       
       setTimeout(() => {
-         if (data?.user?.role === 'ATTENDEE') navigate('/tickets');
+         if (safeNext) navigate(safeNext);
+         else if (data?.user?.role === 'ATTENDEE') navigate('/tickets');
          else if (data?.user?.role === 'OWNER') navigate('/owner/dashboard');
          else if (data?.user?.role === 'VENDOR') navigate('/vendor/dashboard');
          else navigate('/');

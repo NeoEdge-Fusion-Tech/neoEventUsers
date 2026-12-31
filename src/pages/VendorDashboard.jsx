@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useContext } from 'react';
+import { Link } from 'react-router-dom';
 import { vendorService } from '../api/vendor';
 import { FolderPlus, Image as ImageIcon, Video, CalendarPlus, Loader2, Plus, UploadCloud, ArrowLeft } from 'lucide-react';
 import { AuthContext } from '../context/AuthContext';
@@ -26,6 +27,8 @@ const VendorDashboard = () => {
   
   const [selectedAssignment, setSelectedAssignment] = useState(null);
   const [assignmentGallery, setAssignmentGallery] = useState([]);
+  const [assignmentEventPhotos, setAssignmentEventPhotos] = useState([]);
+  const [portfolioLinkedPhotos, setPortfolioLinkedPhotos] = useState([]);
   const [invitedMediaFiles, setInvitedMediaFiles] = useState([]);
   const [uploadingInvited, setUploadingInvited] = useState(false);
   
@@ -70,18 +73,71 @@ const VendorDashboard = () => {
   const handleSelectAssignment = async (assignment) => {
     setSelectedAssignment(assignment);
     if (isMediaVendor) {
-      fetchAssignmentGallery(assignment.id);
+      fetchAssignmentGallery(assignment.id, assignment.event);
     }
   };
 
-  const fetchAssignmentGallery = async (assignmentId) => {
+  const fetchAssignmentGallery = async (assignmentId, eventId = selectedAssignment?.event) => {
     try {
-      const res = await vendorService.getInvitedEventMedia(assignmentId);
-      setAssignmentGallery(res.data.results || res.data || []);
+      const [invitedRes, photosRes] = await Promise.all([
+        vendorService.getInvitedEventMedia(assignmentId).catch(() => ({ data: [] })),
+        eventId
+          ? vendorService.getPhotographerEventPhotos(eventId).catch(() => ({ data: [] }))
+          : Promise.resolve({ data: [] }),
+      ]);
+      setAssignmentGallery(invitedRes.data.results || invitedRes.data || []);
+      setAssignmentEventPhotos(photosRes.data.results || photosRes.data || []);
     } catch (err) {
       console.error("Failed to fetch assignment gallery", err);
     }
   };
+
+  const handleDeleteEventPhoto = (photoId) => {
+    setConfirmState({
+      title: 'Delete Event Photo',
+      description: 'Are you sure you want to delete this uploaded event photo?',
+      confirmLabel: 'Delete Photo',
+      onConfirm: async () => {
+        try {
+          await vendorService.deleteEventPhoto(photoId);
+          toast.success('Photo deleted.');
+          if (selectedAssignment) {
+            fetchAssignmentGallery(selectedAssignment.id, selectedAssignment.event);
+          }
+          if (selectedEvent?.system_event) {
+            fetchPortfolioLinkedPhotos(selectedEvent.system_event);
+          }
+        } catch (err) {
+          console.error(err);
+          toast.error('Failed to delete photo.');
+        } finally {
+          setConfirmState(null);
+        }
+      },
+    });
+  };
+
+  const fetchPortfolioLinkedPhotos = async (systemEventId) => {
+    if (!systemEventId) {
+      setPortfolioLinkedPhotos([]);
+      return;
+    }
+    try {
+      const res = await vendorService.getPhotographerEventPhotos(systemEventId);
+      setPortfolioLinkedPhotos(res.data.results || res.data || []);
+    } catch (err) {
+      console.error("Failed to fetch linked event photos", err);
+      setPortfolioLinkedPhotos([]);
+    }
+  };
+
+  useEffect(() => {
+    if (selectedEvent?.system_event) {
+      fetchPortfolioLinkedPhotos(selectedEvent.system_event);
+    } else {
+      setPortfolioLinkedPhotos([]);
+    }
+  }, [selectedEvent?.id, selectedEvent?.system_event]);
 
   const handleSaveCategory = async (e) => {
     e.preventDefault();
@@ -348,10 +404,21 @@ const VendorDashboard = () => {
             
             {isMediaVendor && (
               <div style={{ marginTop: '40px' }}>
-                <h3 style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '15px' }}>
-                  <UploadCloud size={24} color="var(--primary)" /> 
-                  Upload Event Media
-                </h3>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap', marginBottom: '15px' }}>
+                  <h3 style={{ display: 'flex', alignItems: 'center', gap: '10px', margin: 0 }}>
+                    <UploadCloud size={24} color="var(--primary)" /> 
+                    Upload Event Media
+                  </h3>
+                  {selectedAssignment.event && (
+                    <Link
+                      to={`/upload/${selectedAssignment.event}`}
+                      className="ui-btn ui-btn--primary ui-btn--sm"
+                      style={{ textDecoration: 'none' }}
+                    >
+                      <UploadCloud size={15} /> Bulk Upload (Fast S3)
+                    </Link>
+                  )}
+                </div>
                 <div style={{ padding: '20px', background: 'rgba(0,0,0,0.2)', borderRadius: '16px' }}>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
                     <input 
@@ -374,15 +441,47 @@ const VendorDashboard = () => {
 
                 <h3 style={{ display: 'flex', alignItems: 'center', gap: '10px', marginTop: '40px', marginBottom: '15px' }}>
                   <ImageIcon size={24} color="var(--primary)" /> 
-                  Event Gallery
+                  Event Gallery ({assignmentEventPhotos.length + assignmentGallery.length})
                 </h3>
-                {assignmentGallery.length === 0 ? (
+                {assignmentEventPhotos.length === 0 && assignmentGallery.length === 0 ? (
                   <p style={{ color: 'var(--on-surface-variant)' }}>No media uploaded yet.</p>
                 ) : (
                   <div style={styles.grid}>
+                    {assignmentEventPhotos.map(p => {
+                      const imgUrl = p.raw_media_file_url || p.media_file_url || p.thumbnail_url || p.media_file;
+                      const statusColors = {
+                        MAPPED_TO_USERS: '#4ade80',
+                        FACES_DETECTED: '#60a5fa',
+                        PENDING: '#facc15',
+                        NO_FACES: 'var(--on-surface-variant)',
+                        FAILED: '#f87171',
+                      };
+                      return (
+                        <div key={`photo-${p.id}`} className="glass hover-card" style={styles.mediaCard}>
+                          {imgUrl && <img src={imgUrl} alt={p.caption || 'Event photo'} loading="lazy" style={styles.mediaImage} />}
+                          <div style={{ padding: '12px 15px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+                            <div>
+                              <p style={{ fontSize: '0.8rem', color: 'var(--on-surface-variant)', marginBottom: '4px' }}>
+                                Uploaded: {new Date(p.created_at).toLocaleDateString()}
+                              </p>
+                              <span style={{ color: statusColors[p.ai_status] || '#facc15', fontWeight: 600, fontSize: '0.82rem' }}>
+                                {(p.ai_status || 'PENDING').replace(/_/g, ' ')}
+                              </span>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteEventPhoto(p.id)}
+                              style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', fontWeight: 600, fontSize: '0.82rem', padding: '4px 6px' }}
+                            >
+                              Delete
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
                     {assignmentGallery.map(g => (
-                      <div key={g.id} className="glass hover-card" style={styles.mediaCard}>
-                        {g.raw_image && <img src={g.raw_image} alt="Upload" style={styles.mediaImage} />}
+                      <div key={`invited-${g.id}`} className="glass hover-card" style={styles.mediaCard}>
+                        {g.raw_image && <img src={g.raw_image} alt="Upload" loading="lazy" style={styles.mediaImage} />}
                         <div style={{ padding: '15px' }}>
                           <p style={{ fontSize: '0.85rem', color: 'var(--on-surface-variant)', marginBottom: '5px' }}>
                             Uploaded: {new Date(g.uploaded_at).toLocaleDateString()}
@@ -593,13 +692,33 @@ const VendorDashboard = () => {
 
               <h3 style={{ display: 'flex', alignItems: 'center', gap: '10px', marginTop: '40px', marginBottom: '15px' }}>
                 <ImageIcon size={24} color="var(--primary)" /> 
-                Event Gallery
+                Event Gallery ({(selectedEvent.media?.length || 0) + portfolioLinkedPhotos.length})
               </h3>
-              {(!selectedEvent.media || selectedEvent.media.length === 0) ? (
+              {(!selectedEvent.media || selectedEvent.media.length === 0) && portfolioLinkedPhotos.length === 0 ? (
                 <p style={{ color: 'var(--on-surface-variant)' }}>No media uploaded yet.</p>
               ) : (
                 <div style={styles.grid}>
-                  {selectedEvent.media.map(g => (
+                  {portfolioLinkedPhotos.map(p => {
+                    const imgUrl = p.raw_media_file_url || p.media_file_url || p.thumbnail_url || p.media_file;
+                    return (
+                      <div key={`linked-${p.id}`} className="glass hover-card" style={{...styles.mediaCard, position: 'relative'}}>
+                        {imgUrl && <img src={imgUrl} alt={p.caption || 'Event photo'} loading="lazy" style={styles.mediaImage} />}
+                        <div style={{ padding: '10px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                          <p style={{ flex: 1, textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap', fontSize: '0.85rem' }}>
+                            {p.caption || 'Event Upload'}
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteEventPhoto(p.id)}
+                            style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', fontWeight: 600, padding: '5px' }}
+                          >
+                            Delete
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                  {(selectedEvent.media || []).map(g => (
                     <div key={g.id} className="glass hover-card" style={{...styles.mediaCard, position: 'relative'}}>
                       {g.file_type === 'IMAGE' ? (
                         <img src={g.media_file} alt={g.caption} style={styles.mediaImage} />

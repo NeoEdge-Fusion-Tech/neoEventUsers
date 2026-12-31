@@ -4,11 +4,12 @@ import { getNames } from 'country-list';
 import { eventService } from '../api/event';
 import { vendorService } from '../api/vendor';
 import { uploadEventBannerAssets } from '../utils/eventAssetUpload';
-import { useToast } from '../components/ui';
 import { 
   Loader2, Plus, Users, Trash2, Calendar, MapPin, Ticket, 
-  Image as ImageIcon, Video, Clock, Eye, ShieldCheck, Info, X, Copy 
+  Image as ImageIcon, Video, Clock, Eye, ShieldCheck, Info, X, Copy,
+  Globe, Lock, Link2, Archive, RotateCcw, AlertTriangle
 } from 'lucide-react';
+import { Badge, Tabs, useToast } from '../components/ui';
 
 const OwnerDashboard = () => {
   const toast = useToast();
@@ -49,9 +50,13 @@ const OwnerDashboard = () => {
   const [errorMsg, setErrorMsg] = useState('');
   const [creating, setCreating] = useState(false);
 
-  // Delete confirmation
-  const [deleteTarget, setDeleteTarget] = useState(null); // { id, title }
+  // Delete / Archive confirmation
+  const [eventFilter, setEventFilter] = useState('active'); // 'active' | 'archived'
+  const [deleteTarget, setDeleteTarget] = useState(null); // { id, title, photo_count, registered_count, is_archived }
+  const [showForceDelete, setShowForceDelete] = useState(false);
+  const [confirmTitleInput, setConfirmTitleInput] = useState('');
   const [deleting, setDeleting] = useState(false);
+  const [restoringId, setRestoringId] = useState(null);
   const [duplicating, setDuplicating] = useState(false);
 
   useEffect(() => {
@@ -91,17 +96,55 @@ const OwnerDashboard = () => {
     }
   };
 
-  const handleDeleteEvent = async () => {
+  const openDeleteModal = (ev) => {
+    setDeleteTarget({
+      id: ev.id,
+      title: ev.title,
+      photo_count: ev.photo_count || 0,
+      registered_count: ev.registered_count || 0,
+      is_archived: Boolean(ev.is_archived),
+    });
+    setShowForceDelete(Boolean(ev.is_archived));
+    setConfirmTitleInput('');
+  };
+
+  const closeDeleteModal = () => {
+    setDeleteTarget(null);
+    setShowForceDelete(false);
+    setConfirmTitleInput('');
+  };
+
+  const handleDeleteEvent = async ({ force = false } = {}) => {
     if (!deleteTarget) return;
     setDeleting(true);
     try {
-      await eventService.deleteEvent(deleteTarget.id);
-      setDeleteTarget(null);
+      const res = await eventService.deleteEvent(deleteTarget.id, { force });
+      if (res.data?.action === 'archived') {
+        toast.success('Event archived — attendee photos & registrations are preserved.');
+      } else {
+        toast.success('Event permanently deleted.');
+      }
+      closeDeleteModal();
       fetchEvents();
     } catch (err) {
       console.error(err);
+      toast.error(err.response?.data?.detail || 'Failed to update event.');
     } finally {
       setDeleting(false);
+    }
+  };
+
+  const handleRestoreEvent = async (ev) => {
+    setRestoringId(ev.id);
+    try {
+      await eventService.restoreEvent(ev.id);
+      toast.success(`"${ev.title}" restored to active events.`);
+      fetchEvents();
+    } catch (err) {
+      console.error(err);
+      toast.error('Failed to restore event.');
+    } finally {
+      setRestoringId(null);
     }
   };
 
@@ -241,9 +284,20 @@ const OwnerDashboard = () => {
           <span style={{ color: 'var(--primary)', fontWeight: 600, fontSize: 'var(--text-xs)', textTransform: 'uppercase', letterSpacing: '0.1em' }}>Organizer Panel</span>
           <h1 style={{ fontSize: 'var(--text-2xl)', fontWeight: 700, letterSpacing: '-0.025em', marginTop: '0.25rem' }}>Event <span style={{ color: 'var(--primary)' }}>Console</span></h1>
         </div>
-        <button className="btn-primary" onClick={() => setShowCreate(true)} style={{ ...styles.addBtn, alignSelf: 'flex-start', padding: '0.6rem 1.15rem', borderRadius: 'var(--radius-sm)', fontSize: 'var(--text-sm)', fontWeight: 600 }}>
-          <Plus size={16} /> New Event
-        </button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', flexWrap: 'wrap' }}>
+          <Tabs
+            tabs={[
+              { key: 'active', label: 'Active', count: events.filter((e) => !e.is_archived).length },
+              { key: 'archived', label: 'Archived', count: events.filter((e) => e.is_archived).length },
+            ]}
+            activeKey={eventFilter}
+            onChange={setEventFilter}
+            ariaLabel="Filter events"
+          />
+          <button className="btn-primary" onClick={() => setShowCreate(true)} style={{ ...styles.addBtn, alignSelf: 'flex-start', padding: '0.6rem 1.15rem', borderRadius: 'var(--radius-sm)', fontSize: 'var(--text-sm)', fontWeight: 600 }}>
+            <Plus size={16} /> New Event
+          </button>
+        </div>
       </header>
 
       {/* Modal dialog for Creation */}
@@ -285,6 +339,34 @@ const OwnerDashboard = () => {
                       ))}
                     </select>
                     <input placeholder="State / County" value={newEvent.state_or_county} onChange={e => setNewEvent({...newEvent, state_or_county: e.target.value})} required style={styles.input} />
+                  </div>
+
+                  {/* Event Visibility Toggle */}
+                  <div style={{ marginTop: '0.5rem', padding: '0.9rem 1rem', borderRadius: 'var(--radius-md)', background: 'var(--surface)', border: '1px solid var(--border-subtle)' }}>
+                    <div style={{ fontSize: 'var(--text-xs)', fontWeight: 600, color: 'var(--on-surface-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '0.55rem' }}>
+                      Event Visibility
+                    </div>
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
+                      <button
+                        type="button"
+                        onClick={() => setNewEvent({ ...newEvent, is_public: true })}
+                        className={`ui-btn ui-btn--sm ${newEvent.is_public ? 'ui-btn--primary' : 'ui-btn--secondary'}`}
+                      >
+                        <Globe size={14} /> Public
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setNewEvent({ ...newEvent, is_public: false })}
+                        className={`ui-btn ui-btn--sm ${!newEvent.is_public ? 'ui-btn--primary' : 'ui-btn--secondary'}`}
+                      >
+                        <Lock size={14} /> Private
+                      </button>
+                    </div>
+                    <p style={{ fontSize: 'var(--text-xs)', color: 'var(--on-surface-variant)', marginTop: '0.5rem', lineHeight: 1.45 }}>
+                      {newEvent.is_public
+                        ? 'Listed globally in NeoEvent discovery and search.'
+                        : 'Hidden from public listings. Only guests with your direct invite link can view and register.'}
+                    </p>
                   </div>
                 </div>
 
@@ -538,7 +620,9 @@ const OwnerDashboard = () => {
 
       {/* Events List */}
       <div style={styles.list}>
-        {events.map(ev => (
+        {events
+          .filter((ev) => (eventFilter === 'archived' ? ev.is_archived : !ev.is_archived))
+          .map(ev => (
           <div key={ev.id} className="glass hover-card" style={styles.listItem}>
             <div style={styles.imageWrapper}>
               <img src={ev.banner_image || '/placeholder.jpg'} alt="" style={styles.bannerImg} />
@@ -548,7 +632,18 @@ const OwnerDashboard = () => {
             </div>
             
             <div style={styles.itemContent}>
-              <h3 style={{ fontSize: '1.35rem', fontWeight: 900, marginBottom: '0.8rem' }}>{ev.title}</h3>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.5rem', marginBottom: '0.6rem' }}>
+                <h3 style={{ fontSize: 'var(--text-lg)', fontWeight: 700, margin: 0 }}>{ev.title}</h3>
+                {ev.is_archived ? (
+                  <Badge variant="neutral" size="sm">
+                    <Archive size={11} /> Archived
+                  </Badge>
+                ) : (
+                  <Badge variant={ev.is_public === false ? 'warning' : 'success'} size="sm">
+                    {ev.is_public === false ? <><Lock size={11} /> Private</> : <><Globe size={11} /> Public</>}
+                  </Badge>
+                )}
+              </div>
               
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', marginBottom: '1.5rem', fontSize: '0.9rem', color: 'var(--on-surface-variant)' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
@@ -557,35 +652,88 @@ const OwnerDashboard = () => {
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                   <Clock size={16} color="var(--primary)" /> {new Date(ev.start_date).toLocaleDateString()}
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 'bold', color: 'var(--primary)' }}>
-                  <Users size={16} /> Registered: {ev.registered_count || 0} participants
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', fontWeight: 'bold', color: 'var(--primary)', flexWrap: 'wrap' }}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+                    <Users size={15} /> {ev.registered_count || 0} registered
+                  </span>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', color: 'var(--on-surface-variant)', fontWeight: 600 }}>
+                    <ImageIcon size={15} /> {ev.photo_count || 0} photos
+                  </span>
                 </div>
               </div>
 
-              <div style={{ display: 'flex', gap: '1rem', marginTop: 'auto' }}>
+              <div style={{ display: 'flex', gap: '0.6rem', marginTop: 'auto' }}>
                 <Link to={`/organizer/event/${ev.id}`} className="btn-primary" style={{ ...styles.actionBtn, flex: 1, textDecoration: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}>
-                  <Eye size={18} /> Manage Event
+                  <Eye size={16} /> Manage
                 </Link>
+                {ev.is_archived ? (
+                  <button
+                    type="button"
+                    onClick={() => handleRestoreEvent(ev)}
+                    disabled={restoringId === ev.id}
+                    style={{
+                      ...styles.actionBtn,
+                      flex: 'none',
+                      padding: '10px 14px',
+                      background: 'rgba(34,197,94,0.1)',
+                      border: '1px solid rgba(34,197,94,0.35)',
+                      color: '#22c55e',
+                      display: 'flex', alignItems: 'center', gap: '0.4rem',
+                      borderRadius: '12px', cursor: 'pointer',
+                    }}
+                    title="Restore event"
+                  >
+                    {restoringId === ev.id ? <Loader2 className="animate-spin" size={16} /> : <RotateCcw size={16} />}
+                    Restore
+                  </button>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const shareUrl = ev.is_public === false && ev.share_token
+                          ? `${window.location.origin}/register/${ev.id}?invite=${ev.share_token}`
+                          : `${window.location.origin}/register/${ev.id}`;
+                        navigator.clipboard?.writeText(shareUrl);
+                        toast.success(ev.is_public === false ? 'Private invite link copied!' : 'Event share link copied!');
+                      }}
+                      style={{
+                        ...styles.actionBtn,
+                        flex: 'none',
+                        padding: '10px 12px',
+                        background: 'var(--surface-tint)',
+                        border: '1px solid var(--border-default)',
+                        color: 'var(--on-surface)',
+                        display: 'flex', alignItems: 'center',
+                        borderRadius: 'var(--radius-sm)', cursor: 'pointer',
+                      }}
+                      title={ev.is_public === false ? 'Copy private invite link' : 'Copy share link'}
+                      aria-label={ev.is_public === false ? 'Copy private invite link' : 'Copy share link'}
+                    >
+                      <Link2 size={16} />
+                    </button>
+                    <button
+                      onClick={() => handleDuplicateEvent(ev.id)}
+                      disabled={duplicating}
+                      style={{
+                        ...styles.actionBtn,
+                        flex: 'none',
+                        padding: '12px 16px',
+                        background: 'rgba(255,177,115,0.08)',
+                        border: '1px solid rgba(255,177,115,0.3)',
+                        color: 'var(--primary)',
+                        display: 'flex', alignItems: 'center', gap: '0.5rem',
+                        borderRadius: '12px', cursor: 'pointer',
+                        transition: 'all 0.2s ease',
+                      }}
+                      title="Duplicate event"
+                    >
+                      <Copy size={18} />
+                    </button>
+                  </>
+                )}
                 <button
-                  onClick={() => handleDuplicateEvent(ev.id)}
-                  disabled={duplicating}
-                  style={{
-                    ...styles.actionBtn,
-                    flex: 'none',
-                    padding: '12px 16px',
-                    background: 'rgba(255,177,115,0.08)',
-                    border: '1px solid rgba(255,177,115,0.3)',
-                    color: 'var(--primary)',
-                    display: 'flex', alignItems: 'center', gap: '0.5rem',
-                    borderRadius: '12px', cursor: 'pointer',
-                    transition: 'all 0.2s ease',
-                  }}
-                  title="Duplicate event"
-                >
-                  <Copy size={18} />
-                </button>
-                <button
-                  onClick={() => setDeleteTarget({ id: ev.id, title: ev.title })}
+                  onClick={() => openDeleteModal(ev)}
                   style={{
                     ...styles.actionBtn,
                     flex: 'none',
@@ -597,81 +745,193 @@ const OwnerDashboard = () => {
                     borderRadius: '12px', cursor: 'pointer',
                     transition: 'all 0.2s ease',
                   }}
-                  title="Delete event"
+                  title={ev.is_archived ? 'Permanently delete event' : 'Archive or delete event'}
                 >
-                  <Trash2 size={18} />
+                  {ev.is_archived || ((ev.photo_count || 0) === 0 && (ev.registered_count || 0) === 0)
+                    ? <Trash2 size={18} />
+                    : <Archive size={18} />}
                 </button>
               </div>
             </div>
           </div>
         ))}
-        {events.length === 0 && (
+        {events.filter((ev) => (eventFilter === 'archived' ? ev.is_archived : !ev.is_archived)).length === 0 && (
           <div className="glass" style={{ gridColumn: '1 / -1', padding: '4rem', textAlign: 'center', borderRadius: '24px' }}>
-            <p style={{ fontSize: '1.2rem', fontWeight: 600, color: 'var(--on-surface-variant)' }}>No active events created yet.</p>
+            <p style={{ fontSize: '1.2rem', fontWeight: 600, color: 'var(--on-surface-variant)' }}>
+              {eventFilter === 'archived' ? 'No archived events.' : 'No active events created yet.'}
+            </p>
           </div>
         )}
       </div>
     </div>
 
-      {/* ── Delete Confirmation Modal ─────────────────── */}
-      {deleteTarget && (
-        <div style={styles.modalOverlay}>
-          <div className="glass" style={{
-            width: '100%', maxWidth: '480px', borderRadius: '28px',
-            padding: '3rem', display: 'flex', flexDirection: 'column', gap: '1.5rem',
-            border: '1px solid rgba(239,68,68,0.25)',
-          }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-              <div style={{
-                width: '48px', height: '48px', borderRadius: '14px', flexShrink: 0,
-                background: 'rgba(239,68,68,0.12)', border: '1px solid rgba(239,68,68,0.3)',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-              }}>
-                <Trash2 size={22} color="#ef4444" />
+      {/* ── Archive / Guarded Permanent Delete Modal (Option 1 + Option 3) ── */}
+      {deleteTarget && (() => {
+        const hasProtectedData = deleteTarget.photo_count > 0 || deleteTarget.registered_count > 0;
+        const titleMatches = confirmTitleInput.trim() === deleteTarget.title.trim();
+        return (
+          <div style={styles.modalOverlay}>
+            <div className="glass" style={{
+              width: '100%', maxWidth: '520px', borderRadius: '24px',
+              padding: '2.25rem', display: 'flex', flexDirection: 'column', gap: '1.25rem',
+              border: `1px solid ${showForceDelete || !hasProtectedData ? 'rgba(239,68,68,0.35)' : 'rgba(255,177,115,0.35)'}`,
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+                <div style={{
+                  width: '46px', height: '46px', borderRadius: '14px', flexShrink: 0,
+                  background: showForceDelete || !hasProtectedData ? 'rgba(239,68,68,0.12)' : 'rgba(255,177,115,0.12)',
+                  border: `1px solid ${showForceDelete || !hasProtectedData ? 'rgba(239,68,68,0.35)' : 'rgba(255,177,115,0.35)'}`,
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                }}>
+                  {showForceDelete || !hasProtectedData
+                    ? <AlertTriangle size={22} color="#ef4444" />
+                    : <Archive size={22} color="var(--primary)" />}
+                </div>
+                <div>
+                  <h3 style={{ fontSize: '1.25rem', fontWeight: 800, margin: 0 }}>
+                    {!hasProtectedData
+                      ? 'Delete Draft Event'
+                      : deleteTarget.is_archived
+                      ? 'Permanently Delete Event'
+                      : 'Archive or Delete Event'}
+                  </h3>
+                  <p style={{ fontSize: '0.84rem', color: 'var(--on-surface-variant)', margin: '0.2rem 0 0' }}>
+                    {deleteTarget.title}
+                  </p>
+                </div>
               </div>
-              <div>
-                <h3 style={{ fontSize: '1.3rem', fontWeight: 900, marginBottom: '0.2rem' }}>Delete Event</h3>
-                <p style={{ fontSize: '0.85rem', color: 'var(--on-surface-variant)', fontWeight: 500 }}>This action cannot be undone</p>
-              </div>
-            </div>
 
-            <p style={{ fontSize: '0.95rem', color: 'var(--on-surface-variant)', lineHeight: 1.6 }}>
-              Are you sure you want to permanently delete{' '}
-              <span style={{ color: 'var(--on-surface)', fontWeight: 800 }}>"{deleteTarget.title}"</span>?
-              All associated tickets, registrations, and vendor assignments will also be removed.
-            </p>
-
-            <div style={{ display: 'flex', gap: '1rem', justifyContent: 'flex-end' }}>
-              <button
-                onClick={() => setDeleteTarget(null)}
-                disabled={deleting}
-                style={{
-                  padding: '12px 24px', borderRadius: '12px', fontWeight: 800,
-                  fontSize: '0.9rem', cursor: 'pointer',
-                  background: 'var(--surface-tint)', border: '1px solid var(--glass-border)',
+              {hasProtectedData && (
+                <div style={{
+                  padding: '0.95rem 1.1rem',
+                  borderRadius: '14px',
+                  background: 'rgba(255, 177, 115, 0.08)',
+                  border: '1px solid rgba(255, 177, 115, 0.3)',
+                  fontSize: '0.88rem',
+                  lineHeight: 1.55,
                   color: 'var(--on-surface)',
-                }}
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleDeleteEvent}
-                disabled={deleting}
-                style={{
-                  padding: '12px 28px', borderRadius: '12px', fontWeight: 900,
-                  fontSize: '0.9rem', cursor: deleting ? 'not-allowed' : 'pointer',
-                  background: '#ef4444', border: 'none', color: '#fff',
-                  display: 'flex', alignItems: 'center', gap: '0.5rem',
-                  opacity: deleting ? 0.7 : 1, transition: 'all 0.2s ease',
-                }}
-              >
-                {deleting ? <Loader2 className="animate-spin" size={18} /> : <Trash2 size={18} />}
-                {deleting ? 'Deleting…' : 'Yes, Delete'}
-              </button>
+                }}>
+                  <strong>Impact Summary:</strong> This event contains{' '}
+                  <strong>{deleteTarget.photo_count} photo(s)</strong> and{' '}
+                  <strong>{deleteTarget.registered_count} registration(s)</strong>.
+                  {!deleteTarget.is_archived && (
+                    <div style={{ marginTop: '0.4rem', color: 'var(--on-surface-variant)' }}>
+                      <strong>Archiving (Recommended)</strong> hides the event from public discovery and your active dashboard while preserving attendees&apos; AI-matched photo albums and ticket history.
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {!hasProtectedData && (
+                <p style={{ fontSize: '0.92rem', color: 'var(--on-surface-variant)', lineHeight: 1.6, margin: 0 }}>
+                  This event has no registrations or uploaded photos. Deleting{' '}
+                  <strong style={{ color: 'var(--on-surface)' }}>&quot;{deleteTarget.title}&quot;</strong> will permanently remove it.
+                </p>
+              )}
+
+              {hasProtectedData && !deleteTarget.is_archived && !showForceDelete && (
+                <button
+                  type="button"
+                  onClick={() => setShowForceDelete(true)}
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    color: '#f87171',
+                    fontSize: '0.82rem',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    textAlign: 'left',
+                    padding: 0,
+                    textDecoration: 'underline',
+                  }}
+                >
+                  I need to permanently delete this event and all attendee photos instead
+                </button>
+              )}
+
+              {hasProtectedData && showForceDelete && (
+                <div style={{
+                  padding: '1rem',
+                  borderRadius: '14px',
+                  background: 'rgba(239, 68, 68, 0.08)',
+                  border: '1px solid rgba(239, 68, 68, 0.35)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '0.65rem',
+                }}>
+                  <div style={{ fontSize: '0.85rem', color: '#fca5a5', lineHeight: 1.5 }}>
+                    <strong>Warning:</strong> Permanently deleting this event will erase all{' '}
+                    <strong>{deleteTarget.photo_count} photo(s)</strong> from attendees&apos; personal galleries and remove all{' '}
+                    <strong>{deleteTarget.registered_count} registration(s)</strong>. This cannot be undone.
+                  </div>
+                  <label style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--on-surface-variant)' }}>
+                    Type <span style={{ color: 'var(--on-surface)' }}>{deleteTarget.title}</span> to confirm:
+                  </label>
+                  <input
+                    type="text"
+                    value={confirmTitleInput}
+                    onChange={(e) => setConfirmTitleInput(e.target.value)}
+                    placeholder={deleteTarget.title}
+                    style={{ ...styles.input, padding: '10px 14px', fontSize: '0.9rem' }}
+                  />
+                </div>
+              )}
+
+              <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'flex-end', flexWrap: 'wrap', marginTop: '0.25rem' }}>
+                <button
+                  type="button"
+                  onClick={closeDeleteModal}
+                  disabled={deleting}
+                  style={{
+                    padding: '10px 18px', borderRadius: '10px', fontWeight: 700,
+                    fontSize: '0.88rem', cursor: 'pointer',
+                    background: 'var(--surface-tint)', border: '1px solid var(--glass-border)',
+                    color: 'var(--on-surface)',
+                  }}
+                >
+                  Cancel
+                </button>
+
+                {hasProtectedData && !deleteTarget.is_archived && (
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteEvent({ force: false })}
+                    disabled={deleting}
+                    className="btn-primary"
+                    style={{
+                      padding: '10px 20px', borderRadius: '10px', fontWeight: 800,
+                      fontSize: '0.88rem', cursor: deleting ? 'not-allowed' : 'pointer',
+                      display: 'flex', alignItems: 'center', gap: '0.45rem',
+                    }}
+                  >
+                    {deleting ? <Loader2 className="animate-spin" size={16} /> : <Archive size={16} />}
+                    Archive Event
+                  </button>
+                )}
+
+                {(!hasProtectedData || showForceDelete) && (
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteEvent({ force: true })}
+                    disabled={deleting || (hasProtectedData && !titleMatches)}
+                    style={{
+                      padding: '10px 20px', borderRadius: '10px', fontWeight: 800,
+                      fontSize: '0.88rem',
+                      cursor: deleting || (hasProtectedData && !titleMatches) ? 'not-allowed' : 'pointer',
+                      background: '#ef4444', border: 'none', color: '#fff',
+                      display: 'flex', alignItems: 'center', gap: '0.45rem',
+                      opacity: deleting || (hasProtectedData && !titleMatches) ? 0.45 : 1,
+                    }}
+                  >
+                    {deleting ? <Loader2 className="animate-spin" size={16} /> : <Trash2 size={16} />}
+                    {deleting ? 'Deleting…' : 'Permanently Delete'}
+                  </button>
+                )}
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
   </> );
 };
 

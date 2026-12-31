@@ -1,9 +1,11 @@
-import React, { useState, useEffect } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
-import { User, Mail, Shield, Camera, Calendar, MapPin, Loader2, CheckCircle, Ticket, Users, Plus, Trash2, ArrowLeft } from 'lucide-react';
+import React, { useState, useEffect, useContext } from 'react';
+import { useParams, useNavigate, Link, useSearchParams } from 'react-router-dom';
+import { User, Mail, Shield, Camera, Calendar, MapPin, Loader2, CheckCircle, Ticket, Users, Plus, Trash2, ArrowLeft, Lock, FileText, Fingerprint } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import api from '../api/axios';
 import paymentService from '../api/payment';
+import { AuthContext } from '../context/AuthContext';
+import { EmptyState, Button } from '../components/ui';
 
 const getCurrencySymbol = (code) => {
   switch (code) {
@@ -16,7 +18,10 @@ const getCurrencySymbol = (code) => {
 };
 
 const Registration = () => {
+  const { user } = useContext(AuthContext);
   const { eventId } = useParams();
+  const [searchParams] = useSearchParams();
+  const inviteToken = searchParams.get('invite') || '';
   const navigate = useNavigate();
   
   const [event, setEvent] = useState(null);
@@ -31,37 +36,100 @@ const Registration = () => {
   const [aiConsent, setAiConsent] = useState(false);
   const [promoCode, setPromoCode] = useState('');
   const [answers, setAnswers] = useState({});
+  const [savedBiometric, setSavedBiometric] = useState({
+    hasSaved: Boolean(
+      user?.reference_image ||
+      user?.biometric_status === 'READY' ||
+      user?.biometric_status === 'PROCESSING'
+    ),
+    status: user?.biometric_status || 'NOT_SET',
+  });
+  const [replaceSelfie, setReplaceSelfie] = useState(false);
   
   // Tab: 'individual' or 'group'
   const [purchaseType, setPurchaseType] = useState('individual');
   
   // Form states
   const [formData, setFormData] = useState({
-    first_name: '',
-    last_name: '',
-    email: '',
-    phone_number: ''
+    first_name: user?.first_name || '',
+    last_name: user?.last_name || '',
+    email: user?.email || '',
+    phone_number: user?.phone_number || ''
   });
   
   // Group states
   const [groupName, setGroupName] = useState('');
   const [groupMembers, setGroupMembers] = useState([
-    { first_name: '', last_name: '', email: '', phone_number: '', reference_image: null }
+    {
+      first_name: user?.first_name || '',
+      last_name: user?.last_name || '',
+      email: user?.email || '',
+      phone_number: user?.phone_number || '',
+      reference_image: null
+    }
   ]);
 
   const [referenceImage, setReferenceImage] = useState(null);
 
+  // Sync logged-in user's latest profile & biometric vault status
+  useEffect(() => {
+    if (!user) return;
+    let active = true;
+    const syncProfile = async () => {
+      try {
+        const res = await api.get('/profile/');
+        if (!active) return;
+        const p = res.data || {};
+        const hasSaved = Boolean(
+          p.reference_image ||
+          p.biometric_status === 'READY' ||
+          p.biometric_status === 'PROCESSING'
+        );
+        setSavedBiometric({
+          hasSaved,
+          status: p.biometric_status || (p.reference_image ? 'PROCESSING' : 'NOT_SET'),
+        });
+        if (hasSaved) {
+          setAiConsent(true);
+        }
+        setFormData((prev) => ({
+          first_name: prev.first_name || p.first_name || user.first_name || '',
+          last_name: prev.last_name || p.last_name || user.last_name || '',
+          email: p.email || user.email || prev.email,
+          phone_number: prev.phone_number || p.phone_number || user.phone_number || '',
+        }));
+        setGroupMembers((prev) => {
+          if (prev.length === 1 && !prev[0].email) {
+            return [{
+              ...prev[0],
+              first_name: prev[0].first_name || p.first_name || user.first_name || '',
+              last_name: prev[0].last_name || p.last_name || user.last_name || '',
+              email: p.email || user.email || '',
+              phone_number: prev[0].phone_number || p.phone_number || user.phone_number || '',
+            }];
+          }
+          return prev;
+        });
+      } catch {
+        // Fallback to AuthContext values already in state
+      }
+    };
+    syncProfile();
+    return () => { active = false; };
+  }, [user]);
+
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const eventRes = await api.get(`/events/${eventId}/`);
+        const params = inviteToken ? { invite: inviteToken } : {};
+        const eventRes = await api.get(`/events/${eventId}/`, { params });
         const eventData = eventRes.data;
         setEvent(eventData);
 
         let tickets = [];
         try {
           const resolvedId = eventData.id || eventId;
-          const ticketsRes = await api.get(`/tickets/events/${resolvedId}/tickets/`);
+          const ticketsRes = await api.get(`/tickets/events/${resolvedId}/tickets/`, { params });
           tickets = ticketsRes.data.results || ticketsRes.data || [];
         } catch (ticketErr) {
           console.warn('Using nested ticket types fallback:', ticketErr);
@@ -82,7 +150,7 @@ const Registration = () => {
       }
     };
     fetchData();
-  }, [eventId]);
+  }, [eventId, inviteToken]);
 
   const handleAddMember = () => {
     setGroupMembers([...groupMembers, { first_name: '', last_name: '', email: '', phone_number: '', reference_image: null }]);
@@ -117,6 +185,9 @@ const Registration = () => {
     if (promoCode) {
       form.append('promo_code', promoCode);
     }
+    if (inviteToken) {
+      form.append('invite_token', inviteToken);
+    }
 
     if (purchaseType === 'group') {
       form.append('group_name', groupName);
@@ -136,7 +207,7 @@ const Registration = () => {
       });
     } else {
       form.append('full_name', `${formData.first_name} ${formData.last_name}`.trim());
-      form.append('email', formData.email);
+      form.append('email', user?.email || formData.email);
       form.append('phone_number', formData.phone_number);
       if (referenceImage) {
         form.append('reference_image', referenceImage);
@@ -182,7 +253,22 @@ const Registration = () => {
   };
 
   if (loading) return <div style={{ display: 'flex', justifyContent: 'center', padding: '10rem' }}><Loader2 className="animate-spin" size={48} color="var(--primary)" /></div>;
-  if (!event) return <div style={{ textAlign: 'center', padding: '10rem' }}>Event not found.</div>;
+  if (!event) {
+    return (
+      <div className="responsive-page-pad" style={{ maxWidth: '540px', margin: '4rem auto' }}>
+        <EmptyState
+          icon={<Lock size={24} />}
+          title="Event unavailable"
+          description="This event either does not exist, or it is a private event requiring a valid invite link from the organizer."
+          action={
+            <Button variant="primary" onClick={() => navigate('/')}>
+              Browse Public Events
+            </Button>
+          }
+        />
+      </div>
+    );
+  }
 
   if (success) {
     return (
@@ -417,20 +503,48 @@ const Registration = () => {
                 </div>
               </div>
 
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem' }}>
-                <label style={styles.label}>Email Address</label>
-                <div className="glass" style={styles.inputWrapper}>
-                  <Mail size={20} color="var(--primary)" />
-                  <input 
-                    type="email" 
-                    required
-                    value={formData.email}
-                    onChange={(e) => setFormData({...formData, email: e.target.value})}
-                    placeholder="Enter email address" 
-                    style={styles.input} 
-                  />
+              {user?.email ? (
+                <div
+                  className="glass"
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '0.75rem',
+                    padding: '0.85rem 1.2rem',
+                    borderRadius: '14px',
+                    border: '1px solid var(--glass-border)',
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', minWidth: 0 }}>
+                    <Mail size={18} color="var(--primary)" style={{ flexShrink: 0 }} />
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontSize: '0.7rem', fontWeight: 800, color: 'var(--on-surface-variant)', textTransform: 'uppercase', letterSpacing: '0.8px' }}>
+                        Registering with Account Email
+                      </div>
+                      <div style={{ fontSize: '0.95rem', fontWeight: 700, color: 'var(--on-surface)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        {user.email}
+                      </div>
+                    </div>
+                  </div>
+                  <CheckCircle size={18} color="#22c55e" style={{ flexShrink: 0 }} />
                 </div>
-              </div>
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem' }}>
+                  <label style={styles.label}>Email Address</label>
+                  <div className="glass" style={styles.inputWrapper}>
+                    <Mail size={20} color="var(--primary)" />
+                    <input 
+                      type="email" 
+                      required
+                      value={formData.email}
+                      onChange={(e) => setFormData({...formData, email: e.target.value})}
+                      placeholder="Enter email address" 
+                      style={styles.input} 
+                    />
+                  </div>
+                </div>
+              )}
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem' }}>
                 <label style={styles.label}>Phone Number</label>
@@ -608,30 +722,86 @@ const Registration = () => {
           {/* Global Selfie Reference (Only for individual) */}
           {purchaseType === 'individual' && (
             <>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem' }}>
-                <label style={styles.label}>Selfie Signature (Optional)</label>
-                <div className="glass" style={styles.dropzone}>
-                  <input 
-                    type="file" 
-                    accept="image/*"
-                    onChange={(e) => setReferenceImage(e.target.files[0])}
-                    style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', opacity: 0, cursor: 'pointer' }}
-                  />
-                  {referenceImage ? (
-                    <>
-                      <CheckCircle size={28} color="#22c55e" />
-                      <span style={{ fontSize: '0.9rem', color: 'var(--on-surface)', fontWeight: 600 }}>{referenceImage.name}</span>
-                    </>
-                  ) : (
-                    <>
-                      <Camera size={32} color="var(--primary)" />
-                      <span style={{ fontSize: '0.9rem', color: 'var(--on-surface-variant)' }}>Click to upload selfie signature</span>
-                    </>
-                  )}
+              {savedBiometric.hasSaved && !replaceSelfie ? (
+                <div
+                  className="glass"
+                  style={{
+                    padding: '1rem 1.2rem',
+                    borderRadius: '16px',
+                    border: '1px solid rgba(34, 197, 94, 0.35)',
+                    background: 'rgba(34, 197, 94, 0.08)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '1rem',
+                    flexWrap: 'wrap',
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
+                    <Fingerprint size={22} color="#22c55e" style={{ flexShrink: 0 }} />
+                    <div>
+                      <div style={{ fontSize: '0.88rem', fontWeight: 800, color: 'var(--on-surface)' }}>
+                        Biometric Vault Selfie On File
+                      </div>
+                      <div style={{ fontSize: '0.8rem', color: 'var(--on-surface-variant)' }}>
+                        No new selfie needed — we&apos;ll use your saved biometric profile for AI photo matching.
+                      </div>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setReplaceSelfie(true)}
+                    style={{
+                      background: 'transparent',
+                      border: '1px solid var(--glass-border)',
+                      color: 'var(--on-surface-variant)',
+                      padding: '0.4rem 0.75rem',
+                      borderRadius: '8px',
+                      fontSize: '0.78rem',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    Update selfie
+                  </button>
                 </div>
-              </div>
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <label style={styles.label}>Selfie Signature (Optional — for AI Photo Matching)</label>
+                    {savedBiometric.hasSaved && (
+                      <button
+                        type="button"
+                        onClick={() => { setReplaceSelfie(false); setReferenceImage(null); }}
+                        style={{ background: 'none', border: 'none', color: 'var(--primary)', fontSize: '0.78rem', fontWeight: 700, cursor: 'pointer' }}
+                      >
+                        Use saved selfie instead
+                      </button>
+                    )}
+                  </div>
+                  <div className="glass" style={styles.dropzone}>
+                    <input 
+                      type="file" 
+                      accept="image/*"
+                      onChange={(e) => setReferenceImage(e.target.files[0])}
+                      style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', opacity: 0, cursor: 'pointer' }}
+                    />
+                    {referenceImage ? (
+                      <>
+                        <CheckCircle size={28} color="#22c55e" />
+                        <span style={{ fontSize: '0.9rem', color: 'var(--on-surface)', fontWeight: 600 }}>{referenceImage.name}</span>
+                      </>
+                    ) : (
+                      <>
+                        <Camera size={32} color="var(--primary)" />
+                        <span style={{ fontSize: '0.9rem', color: 'var(--on-surface-variant)' }}>Click to upload selfie signature</span>
+                      </>
+                    )}
+                  </div>
+                </div>
+              )}
 
-              <div style={{ display: 'flex', gap: '1rem', alignItems: 'flex-start', marginTop: '1rem' }}>
+              <div style={{ display: 'flex', gap: '1rem', alignItems: 'flex-start', marginTop: '0.5rem' }}>
                 <input 
                   type="checkbox" 
                   checked={aiConsent}
@@ -640,7 +810,7 @@ const Registration = () => {
                   style={{ marginTop: '0.4rem', width: '18px', height: '18px', cursor: 'pointer' }} 
                 />
                 <p style={{ fontSize: '0.85rem', color: 'var(--on-surface-variant)', fontWeight: 600, cursor: 'pointer' }} onClick={() => setAiConsent(!aiConsent)}>
-                  I authorize NeoEvent to process reference images to deliver AI event photos directly to my portfolio vault. {!!referenceImage && <span style={{ color: 'var(--primary)' }}>*</span>}
+                  I authorize NeoEvent to process my biometric reference image to deliver AI-matched event photos to my gallery. {!!referenceImage && <span style={{ color: 'var(--primary)' }}>*</span>}
                 </p>
               </div>
             </>
