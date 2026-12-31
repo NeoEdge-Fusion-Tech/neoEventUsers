@@ -265,7 +265,33 @@ const OwnerDashboard = () => {
       fetchEvents();
     } catch (err) {
       console.error(err);
-      setErrorMsg(err.response?.data?.detail || err.message || 'Failed to create event. Please verify all date sequences.');
+      const data = err.response?.data;
+      const fieldErrors =
+        data?.details && typeof data.details === 'object'
+          ? data.details
+          : data && typeof data === 'object'
+          ? data
+          : null;
+
+      let parsedMsg = '';
+      if (fieldErrors) {
+        parsedMsg = Object.entries(fieldErrors)
+          .filter(([k]) => !['status', 'message'].includes(k))
+          .map(([field, val]) => {
+            const msg = Array.isArray(val)
+              ? val.join(' ')
+              : val && typeof val === 'object'
+              ? Object.values(val).flat().join(' ')
+              : String(val);
+            return field === 'non_field_errors' || field === 'detail'
+              ? msg
+              : `${field.replace(/_/g, ' ')}: ${msg}`;
+          })
+          .join(' • ');
+      }
+      setErrorMsg(
+        parsedMsg || data?.detail || data?.message || err.message || 'Failed to create event. Please verify all date sequences.'
+      );
     } finally {
       setCreating(false);
     }
